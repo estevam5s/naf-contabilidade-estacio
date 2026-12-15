@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Estácio">
+  <!-- losango da Estácio: quatro facetas com as cores do ícone oficial -->
+  <polygon points="32,3 31,31 4,32" fill="#b1ded3"/>
+  <polygon points="32,3 60,32 33,31" fill="#6dc8bf"/>
+  <polygon points="4,32 31,33 32,61" fill="#00c0f3"/>
+  <polygon points="33,33 60,32 32,61" fill="#16aebd"/>
+</svg>

@@ -24,7 +24,7 @@ import {
   EyeOff
 } from 'lucide-react'
 import Link from 'next/link'
-import DashboardInlineNav from '@/components/DashboardInlineNav'
+import MainNavigation from '@/components/MainNavigation'
 import Footer from '@/components/Footer'
 import studentSession from '@/lib/studentSession'
 import { loadTurnstile, ensureHuman, TURNSTILE_SITE_KEY } from '@/lib/turnstile-client'
@@ -105,23 +105,7 @@ export default function StudentLoginSimple() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative">
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-white/40 dark:border-slate-800/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold">NAF Estácio</span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">Portal Fiscal</span>
-            </div>
-          </Link>
-          <DashboardInlineNav
-            label="Menu"
-            triggerClassName="bg-white/70 dark:bg-slate-900/70"
-          />
-        </div>
-      </header>
+      <MainNavigation />
 
       {/* Background accents */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -151,7 +135,7 @@ export default function StudentLoginSimple() {
           </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-8 items-start">
+          <div className="grid lg:grid-cols-2 gap-8 items-start [&>*]:min-w-0">
             {/* Left Side - Login Form */}
             <div className="order-2 lg:order-1">
               <div className="mb-6">

@@ -48,7 +48,15 @@ import {
   KeyRound
 } from 'lucide-react'
 import Link from 'next/link'
-import DashboardInlineNav from '@/components/DashboardInlineNav'
+import CorbelShell, { type CorbelGroup, type CorbelPage, type CorbelNotice } from '@/components/corbel/CorbelShell'
+import CoordinatorOverview, { type Overview } from '@/components/corbel/CoordinatorOverview'
+import ManagementReportExport from '@/components/corbel/ManagementReportExport'
+import AttendanceHistory from '@/components/coordinator/AttendanceHistory'
+import { HistoryDashboard } from '@/components/coordinator/HistoryDashboard'
+import { useLiveRefresh } from '@/lib/use-live-refresh'
+import {
+  LayoutDashboard, CalendarDays, GraduationCap, Briefcase, LineChart, Settings2, Link2, Library, NotebookPen, FileCode2, Skull, ClipboardList, UserRound, Inbox, Home,
+} from 'lucide-react'
 import CoordinatorInterface from '@/components/chat/CoordinatorInterface'
 import BusinessIntelligence from '@/components/coordinator/BusinessIntelligence'
 import CoordinatorExecutiveReport from '@/components/reports/CoordinatorExecutiveReport'
@@ -64,7 +72,6 @@ import PasswordChangeForm from '@/components/PasswordChangeForm'
 import SchedulingAvailabilityManager from '@/components/admin/SchedulingAvailabilityManager'
 import CoordinatorNotes from '@/components/coordinator/CoordinatorNotes'
 import SourceCodeManager from '@/components/coordinator/SourceCodeManager'
-import AccountsManager from '@/components/coordinator/AccountsManager'
 // import { HistoryDashboard } from '@/components/coordinator/HistoryDashboard'
 
 interface ServiceMetrics {
@@ -152,6 +159,15 @@ interface DashboardData {
   fiscalAppointments: FiscalAppointmentData
 }
 
+const EMPTY_DASHBOARD = {
+  mainMetrics: { atendimentosMensais: 0, taxaConclusao: 0, tempoMedio: 0, satisfacao: 0 },
+  services: [],
+  students: [],
+  weeklyData: [],
+  publicoAlvo: { categorias: [], faixasEtarias: [], genero: { masculino: 0, feminino: 0, naoInformado: 0 } },
+  fiscalAppointments: {},
+} as unknown as DashboardData
+
 type BackupFormatOption = 'zip' | 'json' | 'sql' | 'csv'
 
 interface BackupFormState {
@@ -220,6 +236,10 @@ export default function CoordinatorDashboard() {
   const [user, setUser] = useState<User | null>(null)
   const [chatNotifications, setChatNotifications] = useState(0)
   const [activeTab, setActiveTab] = useState('overview')
+  const [overview, setOverview] = useState<Overview | null>(null)
+  const [readNotices, setReadNotices] = useState<Set<string>>(() => new Set())
+  const [dangerChallenge, setDangerChallenge] = useState<string | null>(null)
+  const [dangerSentTo, setDangerSentTo] = useState<string>('')
   const [selectedAutomationForm, setSelectedAutomationForm] = useState('ficha-servico')
   const [automationFile, setAutomationFile] = useState<File | null>(null)
   const [automationPreview, setAutomationPreview] = useState<string[]>([])
@@ -258,24 +278,46 @@ export default function CoordinatorDashboard() {
   const router = useRouter()
   // Links antigos foram reorganizados em um componente dedicado de navegação inline
 
+  const loadOverview = React.useCallback(async () => {
+    try {
+      const r = await fetch('/api/coordinator/overview', { cache: 'no-store' })
+      if (r.ok) setOverview(await r.json())
+    } catch (e) {
+      console.error('Erro ao carregar visão geral:', e)
+    }
+  }, [])
+  useLiveRefresh(loadOverview, !!user, 60000)
+
   // Carregar dados do dashboard
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Configurar usuário mock para demonstração
-        setUser({ email: 'coordenador@naf.edu.br', name: 'Coordenador NAF', id: 'coord-1' })
+        // Sessão real: o cookie HttpOnly é validado no servidor
+        const me = await fetch('/api/coordinator/auth/me', { cache: 'no-store' })
+        if (me.status === 401) {
+          router.replace('/coordinator-login?next=/coordinator-dashboard')
+          return
+        }
+        if (me.ok) {
+          const { user: u } = await me.json()
+          setUser({ email: u.email, name: u.name, id: u.id })
+        }
 
-        // Buscar dados do dashboard
-        const response = await fetch('/api/coordinator/simple-dashboard')
+        const [response] = await Promise.all([
+          fetch('/api/coordinator/simple-dashboard', { cache: 'no-store' }),
+          loadOverview(),
+        ])
 
         if (response.ok) {
           const data = await response.json()
           setDashboardData(data)
         } else {
+          setDashboardData(EMPTY_DASHBOARD)
           setError('Erro ao carregar dados do dashboard')
         }
       } catch (error) {
         console.error('Erro ao carregar dados do dashboard:', error)
+        setDashboardData(EMPTY_DASHBOARD)
         setError('Erro de conexão')
       } finally {
         setLoading(false)
@@ -769,46 +811,44 @@ export default function CoordinatorDashboard() {
   }
 
   const handleLogout = () => {
+    fetch('/api/coordinator/auth/logout', { method: 'POST' }).catch(() => {})
     localStorage.removeItem('coordinator_token')
     localStorage.removeItem('coordinator_user')
     router.push('/coordinator-login')
   }
 
-  // Funções de autenticação 2FA e operações de perigo
-  const generateTwoFactorCode = () => {
-    // Gerar código de 6 dígitos
-    const code = Math.floor(100000 + Math.random() * 900000).toString()
-    console.log('🔐 Código 2FA gerado:', code)
-    alert(`🔐 Código de Verificação 2FA: ${code}`)
-    return code
-  }
-
-  const handleDangerAction = (action: 'delete' | 'confirm' | 'view') => {
+  // Operações críticas: o servidor gera o código, envia por e-mail e devolve um desafio assinado
+  const handleDangerAction = async (action: 'delete' | 'confirm' | 'view') => {
     setPendingDangerAction(action)
     setTwoFactorOpen(true)
     setTwoFactorCode('')
     setTwoFactorError('')
     setTwoFactorVerified(false)
     setDangerActionResult(null)
-    
-    // Gerar código 2FA
-    const generatedCode = generateTwoFactorCode()
-    // Armazenar temporariamente (em produção, seria no backend)
-    sessionStorage.setItem('temp_2fa_code', generatedCode)
+    setDangerChallenge(null)
+    setDangerSentTo('')
+    try {
+      const r = await fetch('/api/coordinator/danger-zone', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request-code', target: action }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Falha ao enviar o código')
+      setDangerChallenge(j.challenge)
+      setDangerSentTo(j.sentTo || '')
+    } catch (e) {
+      setTwoFactorError((e as Error).message)
+    }
   }
 
   const handleTwoFactorVerification = async () => {
-    const expectedCode = sessionStorage.getItem('temp_2fa_code')
-    
-    if (twoFactorCode !== expectedCode) {
-      setTwoFactorError('❌ Código incorreto. Tente novamente.')
-      setTwoFactorCode('')
+    if (!/^\d{6}$/.test(twoFactorCode) || !dangerChallenge) {
+      setTwoFactorError('Digite os 6 dígitos enviados para o seu e-mail.')
       return
     }
-
-    setTwoFactorVerified(true)
     setTwoFactorError('')
-    
+
     // Executar ação após verificação
     try {
       const response = await fetch('/api/coordinator/danger-zone', {
@@ -819,8 +859,7 @@ export default function CoordinatorDashboard() {
         body: JSON.stringify({
           action: pendingDangerAction,
           twoFactorCode: twoFactorCode,
-          coordinatorId: user?.id || 'coord-1',
-          coordinatorEmail: user?.email || 'coordenador@naf.edu.br',
+          challenge: dangerChallenge,
           coordinatorName: user?.name || 'Coordenador NAF'
         })
       })
@@ -828,11 +867,12 @@ export default function CoordinatorDashboard() {
       const result = await response.json()
 
       if (response.ok) {
+        setTwoFactorVerified(true)
         setDangerActionResult(`✅ ${result.message}`)
         setTimeout(() => {
           setTwoFactorOpen(false)
           setPendingDangerAction(null)
-          sessionStorage.removeItem('temp_2fa_code')
+          setDangerChallenge(null)
           
           // Recarregar dados se necessário
           if (pendingDangerAction === 'delete') {
@@ -987,42 +1027,23 @@ export default function CoordinatorDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">Carregando dashboard...</p>
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#e4ebf0] dark:bg-[#0a1118]" role="status" aria-live="polite">
+        <div className="grid justify-items-center gap-3 text-slate-600 dark:text-slate-300">
+          <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-current border-t-transparent" aria-hidden="true" />
+          <p className="text-sm font-medium">Carregando o painel da coordenação</p>
         </div>
       </div>
     )
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Alert className="max-w-md">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            {error}
-            <Button
-              onClick={() => window.location.reload()}
-              className="ml-2"
-              size="sm"
-            >
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </div>
-    )
-  }
 
   if (!dashboardData) {
     return null
   }
 
   const mainMetrics = getMainMetrics()
-  const domainExpiry = new Date('2026-05-03T00:00:00-03:00')
-  const domainCycleStart = new Date('2025-05-03T00:00:00-03:00')
+  const domainExpiry = new Date('2027-05-03T00:00:00-03:00')
+  const domainCycleStart = new Date('2026-05-03T00:00:00-03:00')
   const now = new Date()
   const msInDay = 1000 * 60 * 60 * 24
   const daysRemainingRaw = Math.ceil((domainExpiry.getTime() - now.getTime()) / msInDay)
@@ -1231,479 +1252,82 @@ export default function CoordinatorDashboard() {
     },
   ]
 
+  const PAGES: Record<string, CorbelPage> = {
+    overview: { label: 'Visão geral', title: 'Painel da coordenação', icon: LayoutDashboard },
+    appointments: { label: 'Agenda', title: 'Agenda de atendimentos', icon: CalendarDays, badge: overview?.kpis.unassigned || undefined },
+    fiscal: { label: 'Orientações fiscais', title: 'Orientações fiscais', icon: ClipboardList },
+    history: { label: 'Histórico', title: 'Histórico de atendimentos', icon: History },
+    scheduling: { label: 'Disponibilidade', title: 'Disponibilidade', icon: CalendarClock },
+    chat: { label: 'Chat', title: 'Central de chat', icon: MessageCircle, badge: chatNotifications || undefined },
+    'chat-links': { label: 'Links de chat', title: 'Links de chat', icon: Link2 },
+    students: { label: 'Estudantes', title: 'Estudantes', icon: GraduationCap },
+    users: { label: 'Usuários do chat', title: 'Usuários do chat', icon: UserRound },
+    courses: { label: 'Cursos externos', title: 'Cursos externos', icon: Library },
+    services: { label: 'Serviços', title: 'Serviços do NAF', icon: Briefcase },
+    intelligence: { label: 'Indicadores', title: 'Indicadores', icon: BarChart3 },
+    reports: { label: 'Relatórios', title: 'Relatórios', icon: FileText },
+    notes: { label: 'Anotações', title: 'Anotações', icon: NotebookPen },
+    security: { label: 'Segurança', title: 'Segurança da conta', icon: ShieldCheck },
+    backup: { label: 'Backup', title: 'Backup do banco', icon: HardDriveDownload },
+    automation: { label: 'Automação fiscal', title: 'Automação fiscal', icon: Cpu },
+    'domain-status': { label: 'Domínio', title: 'Domínio do site', icon: Globe },
+    'source-code': { label: 'Código-fonte', title: 'Código-fonte', icon: FileCode2 },
+    danger: { label: 'Zona de perigo', title: 'Zona de perigo', icon: Skull },
+  }
+  const GROUPS: CorbelGroup[] = [
+    { id: 'painel', label: 'Painel', icon: LayoutDashboard, pages: ['overview'] },
+    { id: 'atendimentos', label: 'Atendimentos', icon: CalendarDays, pages: ['appointments', 'fiscal', 'history', 'scheduling', 'chat', 'chat-links'] },
+    { id: 'estudantes', label: 'Estudantes', icon: GraduationCap, pages: ['students', 'users', 'courses'] },
+    { id: 'servicos', label: 'Serviços', icon: Briefcase, pages: ['services'] },
+    { id: 'analises', label: 'Análises', icon: LineChart, pages: ['intelligence', 'reports', 'notes'] },
+    { id: 'sistema', label: 'Sistema', icon: Settings2, pages: ['security', 'backup', 'automation', 'domain-status', 'source-code', 'danger'] },
+  ]
+  const notices: CorbelNotice[] = [
+    ...(chatNotifications > 0
+      ? [{ id: 'chat-unread', text: `${chatNotifications} mensage${chatNotifications > 1 ? 'ns' : 'm'} não lida${chatNotifications > 1 ? 's' : ''} no chat`, icon: MessageCircle, unread: !readNotices.has('chat-unread'), onOpen: () => { setActiveTab('chat'); clearChatNotifications() } }]
+      : []),
+    ...(overview?.notices || []).map((n) => ({
+      id: n.id,
+      text: n.text,
+      at: n.at,
+      icon: n.kind === 'chat' ? MessageCircle : Inbox,
+      unread: n.unread && !readNotices.has(n.id),
+      onOpen: () => setActiveTab(n.kind === 'chat' ? 'chat' : 'fiscal'),
+    })),
+  ]
+
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 pt-12">
-        <header className="bg-white dark:bg-gray-950/80 backdrop-blur-md shadow-lg border-b border-slate-200/50">
-        <div className="w-full px-6 lg:px-8 py-6">
-          <div className="flex flex-col gap-6">
-            {/* Brand & Title Section */}
-            <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-                <div className="flex items-center gap-3">
-                  <DashboardInlineNav
-                    label="Menu"
-                    triggerClassName="bg-white/80 dark:bg-gray-900/80"
-                    className="flex-shrink-0"
-                  />
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl shadow-lg">
-                      <TrendingUp className="h-6 w-6 text-white" />
-                    </div>
-                    <div className="flex flex-col">
-                      <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-slate-700 bg-clip-text text-transparent">
-                        Central de Coordenação NAF
-                      </h1>
-                      <p className="text-slate-600 font-semibold">COORDENADOR | Painel Executivo</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-      <div className="flex items-center gap-3 justify-start sm:justify-end">
-        <div className="flex items-center gap-2 px-3 py-2 bg-slate-100/60 rounded-lg">
-          <div className="w-2 h-2 bg-blue-500 rounded-full" />
-          <span className="text-xs text-slate-600 font-medium">ONLINE</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('automation')
-            document.getElementById('coordinator-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }}
-          className="group relative hidden items-center gap-3 rounded-xl border border-blue-100 bg-white/80 px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 sm:flex"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-            <Cpu className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-500">Automação Fiscal</p>
-            <p className="text-sm font-bold text-slate-700">Configurar envio</p>
-          </div>
-          <div className="absolute inset-x-0 top-full hidden translate-y-2 rounded-xl border border-blue-100 bg-white p-3 text-xs text-slate-600 shadow-xl group-hover:block">
-            <p className="font-semibold text-slate-700">Ferramenta integrada</p>
-            <p className="mt-1 text-[11px] leading-relaxed">Selecione o formulário, faça upload do CSV e o sistema abrirá o Microsoft Forms para automatizar o preenchimento.</p>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('domain-status')
-            document.getElementById('coordinator-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }}
-          className="group relative flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:bg-white"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30">
-            <Shield className="h-4 w-4" />
-          </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs font-semibold uppercase tracking-wide text-blue-500">Domínio</span>
-            <span className="text-sm font-bold text-slate-700">naf.ltdestacio.com.br</span>
-          </div>
-          <div className="flex flex-col text-right">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Expira em</span>
-            <span className="flex items-center gap-1 text-sm font-bold text-slate-800">
-              03/05/2026
-              <CalendarClock className="h-3.5 w-3.5 text-blue-500" />
-            </span>
-          </div>
-
-          <div className="absolute inset-x-0 top-full z-10 hidden translate-y-2 overflow-hidden rounded-xl border border-blue-100 bg-white p-4 shadow-2xl shadow-blue-500/20 group-hover:block">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-blue-500">Painel de Domínio</p>
-                <p className="mt-1 text-sm font-medium text-slate-700">Renovação em <span className="text-blue-600">03/05/2026</span></p>
-                <p className="mt-1 text-xs text-slate-500">Gerenciado via <span className="font-semibold text-blue-600">registro.br</span></p>
-              </div>
-              <Link href="https://registro.br/painel/" target="_blank" rel="noreferrer">
-                <Button
-                  size="sm"
-                  className="bg-blue-600 text-white hover:bg-blue-700"
-                >
-                  Acessar Registro.br
-                  <ArrowRight className="ml-2 h-3 w-3" />
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </button>
-        <Button
-          variant="outline"
-          onClick={handleLogout}
-          className="border-slate-300 hover:border-red-300 hover:text-red-600 transition-colors"
-        >
-          <LogOut className="h-4 w-4 mr-2" />
-          Sair
-        </Button>
-      </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Executive Navigation Grid */}
-      <section className="py-6 bg-white dark:bg-gray-950">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-300">Módulos de Gestão</h2>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {quickLinks.map((item) => {
-              const Icon = item.icon
-              const isActive = activeTab === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(item.value)
-                    document.getElementById('coordinator-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }}
-                  className={`flex-shrink-0 flex items-center gap-3 px-4 py-3 rounded-lg border transition-all duration-200 ${
-                    isActive
-                      ? 'bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800 shadow-sm'
-                      : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800'
-                  }`}
-                >
-                  <Icon className={`h-5 w-5 ${isActive ? 'text-blue-600' : 'text-gray-600 dark:text-gray-400'}`} />
-                  <span className={`text-sm font-medium whitespace-nowrap ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-gray-700 dark:text-gray-300'}`}>
-                    {item.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <main className="w-full px-4 sm:px-6 lg:px-8 py-8">
-        {/* Métricas Principais */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6 mb-8">
-          {mainMetrics.map((metric, index) => {
-            const IconComponent = metric.icon
-            return (
-              <Card key={index}>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{metric.title}</p>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {metric.value.toLocaleString('pt-BR')}
-                        {metric.suffix || ''}
-                      </p>
-                      <div className="flex items-center mt-1">
-                        <TrendingUp className={`h-4 w-4 ${
-                          metric.trend === 'up' ? 'text-green-500' : 'text-red-500'
-                        }`} />
-                        <span className={`text-sm ml-1 ${
-                          metric.trend === 'up' ? 'text-green-600' : 'text-red-600'
-                        }`}>
-                          {metric.change > 0 ? '+' : ''}{metric.change}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className={`w-12 h-12 ${metric.bgColor} rounded-lg flex items-center justify-center`}>
-                      <IconComponent className={`h-6 w-6 ${metric.color}`} />
-                    </div>
-                  </div>
-                </CardContent>
-                {automationLogs.length > 0 && (
-                  <div className="border-t border-slate-200/70 bg-slate-950/5 px-6 py-4">
-                    <h4 className="text-sm font-semibold text-slate-700">Logs da execução</h4>
-                    <div className="mt-3 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 font-mono text-[11px] text-slate-600 shadow-inner">
-                      {automationLogs.map((line, index) => (
-                        <div key={`${line}-${index}`} className="whitespace-pre-wrap border-b border-slate-100 py-1 last:border-none">
-                          {line}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </Card>
-            )
-          })}
-        </div>
-
+      <CorbelShell
+        brand="NAF Estácio"
+        brandSub="Coordenação · Florianópolis"
+        groups={GROUPS}
+        pages={PAGES}
+        view={PAGES[activeTab] ? activeTab : 'overview'}
+        onView={(v) => { setActiveTab(v); if (v === 'chat') clearChatNotifications() }}
+        user={{ name: user?.name || 'Coordenação', role: user?.email }}
+        notices={notices}
+        onNoticesRead={() => setReadNotices(new Set(notices.map((n) => n.id)))}
+        live={overview ? { value: overview.kpis.today, label: 'para hoje', title: 'Atendimentos em aberto marcados para hoje' } : null}
+        dock={[{ id: 'site', label: 'Ver o site', icon: Home, onClick: () => window.open('/', '_blank', 'noopener') }]}
+        onLogout={handleLogout}
+      >
+        {error && (
+          <Alert className="mb-4">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              {error}. Algumas seções podem ficar incompletas.
+              <Button onClick={() => window.location.reload()} className="ml-2" size="sm">Tentar novamente</Button>
+            </AlertDescription>
+          </Alert>
+        )}
         <Tabs id="coordinator-tabs" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="sr-only">
-            <TabsTrigger className="w-full justify-center" value="overview">Visão Geral</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="services">Serviços</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="students">Estudantes</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="fiscal">Orient. Fiscais</TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="appointments">
-              <Calendar className="h-4 w-4" />
-              Atendimentos
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="users">
-              <Users className="h-4 w-4" />
-              Usuários Cadastrados
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="history">
-              <History className="h-4 w-4" />
-              Histórico
-            </TabsTrigger>
-            <TabsTrigger
-              value="chat"
-              onClick={clearChatNotifications}
-              className="relative flex w-full items-center justify-center gap-2"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Chat
-              {chatNotifications > 0 && (
-                <Badge
-                  className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 bg-red-500 text-white text-xs flex items-center justify-center"
-                >
-                  {chatNotifications > 9 ? '9+' : chatNotifications}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="intelligence">
-              <BarChart3 className="h-4 w-4" />
-              Business Intelligence
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="security">
-              <ShieldCheck className="h-4 w-4" />
-              Segurança Digital
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="courses">
-              <BookOpen className="h-4 w-4" />
-              Cursos Externos
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="notes">
-              <FileText className="h-4 w-4" />
-              Anotações
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="source-code">
-              <Code className="h-4 w-4" />
-              Código Fonte
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="accounts">
-              <KeyRound className="h-4 w-4" />
-              Contas
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="scheduling">
-              <CalendarClock className="h-4 w-4" />
-              Disponibilidade
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="danger">
-              <AlertTriangle className="h-4 w-4" />
-              Perigo
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="automation">
-              <Cpu className="h-4 w-4" />
-              Automação Fiscal
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="domain-status">
-              <Globe className="h-4 w-4" />
-              Domínio NAF
-            </TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="reports">Relatórios</TabsTrigger>
-            <TabsTrigger className="w-full justify-center gap-2" value="backup">
-              <Database className="h-4 w-4" />
-              Fazer Backup
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Gráfico de Atendimentos Semanais */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
-                    <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                    Atendimentos por Dia da Semana
-                  </CardTitle>
-                  <CardDescription>
-                    Análise visual da distribuição semanal de atendimentos
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <SimpleChart
-                    type="bar"
-                    data={dashboardData.weeklyData.map(day => ({
-                      label: day.day,
-                      value: day.atendimentos,
-                      color: '#3B82F6'
-                    }))}
-                    height={250}
-                    title="Atendimentos Realizados"
-                  />
-
-                  <div className="mt-6 pt-4 border-t">
-                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Comparativo Detalhado:</h4>
-                    <div className="space-y-3">
-                      {dashboardData.weeklyData.map((day, index) => (
-                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-900 rounded">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded flex items-center justify-center">
-                              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{day.day}</span>
-                            </div>
-                            <span className="text-sm font-medium">{day.day === 'Seg' ? 'Segunda' : day.day === 'Ter' ? 'Terça' : day.day === 'Qua' ? 'Quarta' : day.day === 'Qui' ? 'Quinta' : day.day === 'Sex' ? 'Sexta' : day.day === 'Sáb' ? 'Sábado' : 'Domingo'}</span>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-sm font-bold text-blue-600 dark:text-blue-400">{day.atendimentos}</div>
-                            <div className="text-xs text-gray-500">{day.agendamentos} agendados</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Público-Alvo */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
-                    <PieChart className="h-5 w-5 text-green-600" />
-                    Distribuição do Público-Alvo
-                  </CardTitle>
-                  <CardDescription>
-                    Segmentação visual das categorias atendidas pelo NAF
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <SimpleChart
-                    type="pie"
-                    data={dashboardData.publicoAlvo?.categorias?.map((categoria, index) => ({
-                      label: categoria.categoria,
-                      value: categoria.quantidade,
-                      color: ['#10B981', '#3B82F6', '#F59E0B', '#EF4444'][index % 4]
-                    })) || []}
-                    height={200}
-                  />
-
-                  <div className="mt-6 pt-4 border-t">
-                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Estatísticas Detalhadas:</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      {dashboardData.publicoAlvo?.categorias?.map((categoria, index) => (
-                        <div key={index} className="p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm font-medium">{categoria.categoria}</span>
-                            <div
-                              className="w-3 h-3 rounded-full"
-                              style={{ backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#EF4444'][index % 4] }}
-                            />
-                          </div>
-                          <div className="text-lg font-bold text-gray-800 dark:text-gray-200">{categoria.quantidade}</div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400">{categoria.percentual}% do total</div>
-                        </div>
-                      )) || <div className="col-span-2 text-center text-gray-500 py-4">Carregando dados...</div>}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Alertas e Notificações */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Alertas e Notificações</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex items-start space-x-3 p-3 bg-yellow-50 rounded-lg">
-                    <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-medium text-yellow-800">
-                        Meta de atendimentos próxima do limite
-                      </p>
-                      <p className="text-xs text-yellow-600">
-                        87% da meta mensal já atingida. Considere ampliar capacidade.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start space-x-3 p-3 bg-blue-50 rounded-lg">
-                    <Activity className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-medium text-blue-800">
-                        Novo relatório mensal disponível
-                      </p>
-                      <p className="text-xs text-blue-600 dark:text-blue-400">
-                        Relatório de performance de outubro já pode ser exportado.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Formulários de Gestão NAF */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
-                  <FileText className="h-5 w-5 text-purple-600" />
-                  Formulários de Gestão NAF
-                </CardTitle>
-                <CardDescription>
-                  Links para acompanhamento de serviços prestados e boas práticas dos estudantes
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-6 border border-blue-200 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-150 transition-all duration-300 shadow-sm hover:shadow-md">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-                        <FileText className="h-6 w-6 text-white" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-blue-900">Ficha de Serviço Prestado</h3>
-                        <p className="text-sm text-blue-700 dark:text-blue-300">Monitore os registros de atendimentos</p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-blue-600 dark:text-blue-400 mb-4">
-                      Acompanhe os formulários preenchidos pelos estudantes sobre os serviços prestados.
-                    </p>
-                    <a
-                      href="https://forms.office.com/pages/responsepage.aspx?id=Q6pJbyqCIEyWcNt3AL8esLOeSofjsRxAvgRIQVYNlxJURFpFREtLWjhKODlZMDBZS09QTkhJNU82QyQlQCN0PWcu&route=shorturl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full"
-                    >
-                      <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all">
-                        📋 Acessar Formulários
-                      </Button>
-                    </a>
-                  </div>
-
-                  <div className="p-6 border border-emerald-200 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100 hover:from-emerald-100 hover:to-emerald-150 transition-all duration-300 shadow-sm hover:shadow-md">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
-                        <Star className="h-6 w-6 text-white" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-emerald-900">Registro de Boas Práticas</h3>
-                        <p className="text-sm text-emerald-700">Revise experiências positivas</p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-emerald-600 mb-4">
-                      Visualize e aprove as boas práticas compartilhadas pelos estudantes.
-                    </p>
-                    <a
-                      href="https://forms.office.com/pages/responsepage.aspx?id=Q6pJbyqCIEyWcNt3AL8esDZnJHy5FONNgoCmZesCVIhUOE9GVlhZWlZOTzlFMlVUT0xLOTNDOVdPOS4u&route=shorturl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full"
-                    >
-                      <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg hover:shadow-xl transition-all">
-                        ⭐ Revisar Práticas
-                      </Button>
-                    </a>
-                  </div>
-                </div>
-                <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border border-purple-200">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Target className="h-5 w-5 text-purple-600" />
-                    <h4 className="font-medium text-purple-900">Gestão de Qualidade</h4>
-                  </div>
-                  <p className="text-sm text-purple-700">
-                    <strong>Para Coordenadores:</strong> Utilize estes formulários para acompanhar a qualidade dos atendimentos,
-                    identificar oportunidades de melhoria e reconhecer as melhores práticas dos estudantes.
-                    Os dados coletados são fundamentais para o aprimoramento contínuo do NAF.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          <TabsContent value="overview" className="mt-0 space-y-6">
+            {overview ? (
+              <CoordinatorOverview data={overview} onGo={setActiveTab} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Calculando os indicadores…</p>
+            )}
           </TabsContent>
 
           <TabsContent value="services" className="space-y-6">
@@ -2285,27 +1909,8 @@ export default function CoordinatorDashboard() {
           </TabsContent>
 
           <TabsContent value="history" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
-                  <History className="h-6 w-6 text-purple-600" />
-                  Histórico Completo de Atividades
-                </CardTitle>
-                <CardDescription>
-                  Acompanhe todas as atividades de usuários, conversas e agendamentos
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Dashboard de histórico em desenvolvimento...</p>
-                  <p className="text-sm text-gray-400">Em breve: histórico de usuários, conversas e agendamentos</p>
-                </div>
-                {/* <HistoryDashboard
-                  coordinatorId={user?.id || 'coord-1'}
-                  coordinatorName={user?.name || 'Coordenador'}
-                /> */}
-              </CardContent>
-            </Card>
+            <AttendanceHistory coordinatorId={user?.id || ''} />
+            <HistoryDashboard coordinatorId={user?.id || ''} coordinatorName={user?.name || 'Coordenação'} />
           </TabsContent>
 
           <TabsContent value="chat" className="space-y-6">
@@ -2368,10 +1973,6 @@ export default function CoordinatorDashboard() {
             <SourceCodeManager />
           </TabsContent>
 
-          {/* GERENCIAMENTO DE CONTAS */}
-          <TabsContent value="accounts" className="space-y-6">
-            <AccountsManager />
-          </TabsContent>
 
           {/* NOVA ABA: DISPONIBILIDADE DE AGENDAMENTOS */}
           <TabsContent value="scheduling" className="space-y-6">
@@ -2908,6 +2509,7 @@ export default function CoordinatorDashboard() {
           </TabsContent>
 
           <TabsContent value="reports" className="space-y-6">
+            <ManagementReportExport />
             <CoordinatorExecutiveReport />
           </TabsContent>
 
@@ -3211,7 +2813,7 @@ export default function CoordinatorDashboard() {
             )}
           </TabsContent>
         </Tabs>
-      </main>
+      </CorbelShell>
 
       {/* Dialog de Autenticação 2FA para Operações Críticas */}
       <Dialog open={twoFactorOpen} onOpenChange={setTwoFactorOpen}>
@@ -3279,7 +2881,7 @@ export default function CoordinatorDashboard() {
                     setPendingDangerAction(null)
                     setTwoFactorCode('')
                     setTwoFactorError('')
-                    sessionStorage.removeItem('temp_2fa_code')
+                    setDangerChallenge(null)
                   }}
                 >
                   Cancelar
@@ -3550,7 +3152,7 @@ export default function CoordinatorDashboard() {
             <Button
               onClick={() => {
                 if (selectedStudentPortalView === 'dashboard') {
-                  setActiveTab('performance')
+                  setActiveTab('students')
                 } else if (selectedStudentPortalView === 'attendances') {
                   setActiveTab('appointments')
                 } else if (selectedStudentPortalView === 'reports') {
@@ -3564,7 +3166,6 @@ export default function CoordinatorDashboard() {
           </div>
         </DialogContent>
       </Dialog>
-      </div>
     </>
   )
 }

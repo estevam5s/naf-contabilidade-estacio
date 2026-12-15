@@ -593,7 +593,7 @@ export default function ServicesPage() {
         )}
 
         {/* CTA Section */}
-        <div className="mt-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-center text-white">
+        <div className="mt-16 bg-cyan-700 rounded-2xl p-8 text-center text-white">
           <h2 className="text-2xl font-bold mb-4">
             Precisa de um serviço específico?
           </h2>

@@ -533,13 +533,6 @@ export default function ModuleViewer({
       try {
         let token = localStorage.getItem('student_token')
 
-        // Mock token para desenvolvimento se não existir
-        if (!token) {
-          const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdHVkZW50SWQiOiJzdHVkZW50LTEiLCJyb2xlIjoic3R1ZGVudCIsIm5hbWUiOiJBbHVubyBUZXN0ZSJ9.mock'
-          localStorage.setItem('student_token', mockToken)
-          token = mockToken
-        }
-
         // Tentar carregar progresso salvo localmente primeiro
         const savedProgress = localStorage.getItem(`module_progress_${moduleId}`)
         if (savedProgress) {
@@ -605,13 +598,6 @@ export default function ModuleViewer({
     try {
       setIsSaving(true)
       let token = localStorage.getItem('student_token')
-
-      // Mock token para desenvolvimento se não existir
-      if (!token) {
-        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdHVkZW50SWQiOiJzdHVkZW50LTEiLCJyb2xlIjoic3R1ZGVudCIsIm5hbWUiOiJBbHVubyBUZXN0ZSJ9.mock'
-        localStorage.setItem('student_token', mockToken)
-        token = mockToken
-      }
 
       const progressData = {
         moduleId,
@@ -911,7 +897,7 @@ Este módulo está em desenvolvimento. O conteúdo completo será disponibilizad
                 Voltar ao Curso
               </Button>
               <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
                   {currentModule.title}
                 </h1>
                 <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mt-1">
@@ -954,7 +940,7 @@ Este módulo está em desenvolvimento. O conteúdo completo será disponibilizad
           {/* Conteúdo Principal */}
           <div className="lg:col-span-3">
             <Card className="shadow-lg border-0 bg-white dark:bg-gray-950/80 backdrop-blur-sm">
-              <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
+              <CardHeader className="bg-cyan-700 text-white rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-xl text-white">{moduleContent.title || currentModule.title}</CardTitle>
@@ -1111,7 +1097,7 @@ Este módulo está em desenvolvimento. O conteúdo completo será disponibilizad
                   </Button>
                 )}
                 {hasNext && (
-                  <Button onClick={onNext} className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700">
+                  <Button onClick={onNext} className="w-full bg-cyan-700 hover:bg-cyan-800">
                     Próximo Módulo
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>

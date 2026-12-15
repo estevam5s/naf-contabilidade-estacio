@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Eye, EyeOff, User, ArrowLeft, CheckCircle } from 'lucide-react'
+import { Eye, EyeOff, User, GraduationCap, MapPin, PhoneCall, Check, CheckCircle, CalendarDays, ShieldCheck, Loader2, ArrowRight, ArrowLeft } from 'lucide-react'
+import MainNavigation from '@/components/MainNavigation'
 import Link from 'next/link'
 import { getSemestersForCourse, getCourseInfo } from '@/config/courseDurations'
 import { loadTurnstile, ensureHuman, TURNSTILE_SITE_KEY } from '@/lib/turnstile-client'
@@ -273,16 +273,16 @@ export default function StudentRegister() {
       setError('Digite um email válido')
       return false
     }
+    if (formData.document.replace(/\D/g, '').length !== 11) {
+      setError('CPF deve ter 11 dígitos')
+      return false
+    }
     return true
   }
 
   const validateStep2 = () => {
     if (!formData.course || !formData.semester || !formData.registrationNumber) {
       setError('Preencha todos os campos obrigatórios')
-      return false
-    }
-    if (formData.document.replace(/\D/g, '').length !== 11) {
-      setError('CPF deve ter 11 dígitos')
       return false
     }
     return true
@@ -384,455 +384,301 @@ export default function StudentRegister() {
     }
   }
 
+  const STEPS = [
+    { n: 1, title: 'Dados pessoais', hint: 'Nome, e-mail e senha de acesso', icon: User },
+    { n: 2, title: 'Dados acadêmicos', hint: 'Curso, semestre e matrícula', icon: GraduationCap },
+    { n: 3, title: 'Endereço', hint: 'Preenchido a partir do CEP', icon: MapPin },
+    { n: 4, title: 'Contato de emergência', hint: 'Quem avisar se precisar', icon: PhoneCall }
+  ] as const
+  const progress = ((step - 1) / (STEPS.length - 1)) * 100
+
+  const goToStep = (n: number) => {
+    // só volta para passos já preenchidos; para avançar, valida no "Próximo"
+    if (n < step) { setError(''); setStep(n) }
+  }
+
+  const EyeToggle = ({ shown, onToggle, label }: { shown: boolean; onToggle: () => void; label: string }) => (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? `Ocultar ${label}` : `Mostrar ${label}`}
+      className="absolute right-1 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+    </button>
+  )
+
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 flex items-center justify-center p-4">
-        <Card className="max-w-md w-full dark:bg-gray-900 dark:border-gray-800">
-          <CardContent className="p-8 text-center dark:bg-gray-900 dark:border-gray-800">
-            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="h-8 w-8 text-white" />
+      <div className="min-h-screen bg-background text-foreground">
+        <MainNavigation />
+        <main className="mx-auto grid min-h-[70vh] max-w-lg place-items-center px-4 py-16">
+          <div className="w-full rounded-2xl border bg-card p-8 text-center shadow-sm">
+            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <CheckCircle className="h-7 w-7" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-              Conta criada com sucesso!
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              Bem-vindo ao NAF! Você será redirecionado para o login em instantes.
+            <h1 className="text-2xl font-semibold tracking-tight">Conta criada</h1>
+            <p className="mt-2 text-muted-foreground">
+              Seu cadastro no NAF foi concluído. Vamos te levar para o login em instantes.
             </p>
-            <Button onClick={() => router.push('/student-login-simple')}>
-              Ir para Login
+            <Button className="mt-6 w-full sm:w-auto" onClick={() => router.push('/student-login-simple')}>
+              Ir para o login <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </main>
       </div>
     )
   }
 
+  const current = STEPS[step - 1]
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        {/* Header */}
-        <div className="mb-6">
-          <Link href="/">
-            <Button variant="ghost" className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:text-gray-200">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar ao Início
-            </Button>
-          </Link>
-        </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <MainNavigation />
 
-        {/* Progress indicator */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-2">
-            {[1, 2, 3, 4].map((stepNumber) => (
-              <div
-                key={stepNumber}
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                  stepNumber <= step
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-200 text-gray-600 dark:text-gray-400'
-                }`}
-              >
-                {stepNumber}
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:pt-12">
+        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-12">
+          {/* coluna lateral: contexto + stepper vertical (desktop) */}
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Portal do Estudante</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Cadastro no NAF</h1>
+            <p className="mt-3 text-muted-foreground">
+              Estudantes da Estácio Florianópolis fazem o cadastro para atender a comunidade no Núcleo de Apoio Contábil e Fiscal.
+            </p>
+
+            <ol className="mt-8 hidden space-y-1 lg:block" aria-label="Etapas do cadastro">
+              {STEPS.map((s) => {
+                const done = s.n < step
+                const active = s.n === step
+                return (
+                  <li key={s.n}>
+                    <button
+                      type="button"
+                      onClick={() => goToStep(s.n)}
+                      disabled={s.n > step}
+                      aria-current={active ? 'step' : undefined}
+                      className={`group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors ${active ? 'bg-muted' : done ? 'hover:bg-muted/60' : 'cursor-default'}`}
+                    >
+                      <span className={`mt-0.5 grid h-8 w-8 flex-none place-items-center rounded-full border text-sm font-semibold transition-colors ${done ? 'border-emerald-600 bg-emerald-600 text-white' : active ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground'}`}>
+                        {done ? <Check className="h-4 w-4" /> : s.n}
+                      </span>
+                      <span>
+                        <span className={`block font-medium ${s.n > step ? 'text-muted-foreground' : ''}`}>{s.title}</span>
+                        <span className="block text-sm text-muted-foreground">{s.hint}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+
+            <div className="mt-8 hidden rounded-xl border p-4 text-sm text-muted-foreground lg:flex lg:gap-3">
+              <ShieldCheck className="h-5 w-5 flex-none text-emerald-600" />
+              <p>Seus dados ficam protegidos e são usados só para a gestão dos atendimentos do NAF (LGPD).</p>
+            </div>
+          </aside>
+
+          {/* formulário */}
+          <section className="min-w-0">
+            {/* progresso compacto (celular e tablet) */}
+            <div className="mb-5 lg:hidden">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="font-medium">{current.title}</span>
+                <span className="text-muted-foreground">Etapa {step} de {STEPS.length}</span>
               </div>
-            ))}
-          </div>
-          <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
-            <span>Dados Pessoais</span>
-            <span>Dados Acadêmicos</span>
-            <span>Endereço</span>
-            <span>Contato Emergência</span>
-          </div>
-        </div>
-
-        <Card className="shadow-2xl border-0 dark:bg-gray-900 dark:border-gray-800">
-          <CardHeader className="text-center dark:bg-gray-900 dark:border-gray-800">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full flex items-center justify-center">
-                <User className="h-8 w-8 text-white" />
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step}>
+                <div className="h-full rounded-full bg-emerald-600 transition-[width] duration-500" style={{ width: `${Math.max(progress, 6)}%` }} />
               </div>
             </div>
-            <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white dark:bg-gray-900 dark:border-gray-800">
-              Cadastro de Estudante NAF
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-400 dark:bg-gray-900 dark:border-gray-800">
-              Passo {step} de 4 - Crie sua conta para acessar o sistema
-            </CardDescription>
-          </CardHeader>
 
-          <CardContent className="space-y-6 dark:bg-gray-900 dark:border-gray-800">
-            {error && (
-              <Alert className="border-red-200 bg-red-50">
-                <AlertDescription className="text-red-600">
-                  {error}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Step 1: Dados Pessoais */}
-            {step === 1 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Dados Pessoais</h3>
-
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nome Completo *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    placeholder="Digite seu nome completo"
-                  />
+            <form
+              noValidate
+              onSubmit={(e) => { e.preventDefault(); nextStep() }}
+              className="rounded-2xl border bg-card p-5 shadow-sm sm:p-8"
+            >
+              <header className="mb-6 flex items-start gap-4">
+                <span className="hidden h-11 w-11 flex-none place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 sm:grid">
+                  <current.icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">{current.title}</h2>
+                  <p className="text-sm text-muted-foreground">{current.hint}. Campos com * são obrigatórios.</p>
                 </div>
+              </header>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    placeholder="seu.email@estudante.edu.br"
-                  />
-                </div>
+              {error && (
+                <Alert variant="destructive" className="mb-6" role="alert">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {step === 1 && (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="name">Nome completo *</Label>
+                    <Input id="name" autoComplete="name" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} placeholder="Como está no documento" />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="email">E-mail *</Label>
+                    <Input id="email" type="email" inputMode="email" autoComplete="email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} placeholder="seu.email@estudante.edu.br" />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="password">Senha *</Label>
                     <div className="relative">
-                      <Input
-                        id="password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={formData.password}
-                        onChange={(e) => handleInputChange('password', e.target.value)}
-                        placeholder="Mínimo 6 caracteres"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4 text-gray-400" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-gray-400" />
-                        )}
-                      </button>
+                      <Input id="password" className="pr-11" autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={formData.password} onChange={(e) => handleInputChange('password', e.target.value)} placeholder="Mínimo 6 caracteres" />
+                      <EyeToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} label="senha" />
                     </div>
                   </div>
-
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
+                    <Label htmlFor="confirmPassword">Confirmar senha *</Label>
                     <div className="relative">
-                      <Input
-                        id="confirmPassword"
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        value={formData.confirmPassword}
-                        onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                        placeholder="Confirme sua senha"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff className="h-4 w-4 text-gray-400" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-gray-400" />
-                        )}
-                      </button>
+                      <Input id="confirmPassword" className="pr-11" autoComplete="new-password" type={showConfirmPassword ? 'text' : 'password'} value={formData.confirmPassword} onChange={(e) => handleInputChange('confirmPassword', e.target.value)} placeholder="Repita a senha" />
+                      <EyeToggle shown={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} label="confirmação de senha" />
                     </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="document">CPF</Label>
-                    <Input
-                      id="document"
-                      value={formData.document}
-                      onChange={(e) => handleInputChange('document', formatCPF(e.target.value))}
-                      placeholder="000.000.000-00"
-                      maxLength={14}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="birthDate">Data de Nascimento</Label>
-                    <Input
-                      id="birthDate"
-                      type="date"
-                      value={formData.birthDate}
-                      onChange={(e) => handleInputChange('birthDate', e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Telefone</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => handleInputChange('phone', formatPhone(e.target.value))}
-                    placeholder="(11) 99999-9999"
-                    maxLength={15}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Dados Acadêmicos */}
-            {step === 2 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Dados Acadêmicos</h3>
-
-                <div className="space-y-2">
-                  <Label htmlFor="course">Curso *</Label>
-                  <Select value={formData.course} onValueChange={(value) => handleInputChange('course', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione seu curso" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {courses.map((course) => (
-                        <SelectItem key={course} value={course}>
-                          {course}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="semester">Semestre Atual *</Label>
-                  <Select
-                    value={formData.semester}
-                    onValueChange={(value) => handleInputChange('semester', value)}
-                    disabled={!formData.course}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={formData.course ? "Selecione seu semestre" : "Selecione um curso primeiro"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableSemesters.map((semester) => (
-                        <SelectItem key={semester} value={semester}>
-                          {semester}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {courseInfo && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {courseInfo.type} - Duração: {courseInfo.duration} semestres ({courseInfo.duration / 2} anos)
-                    </p>
-                  )}
-                  <p className="text-xs text-blue-600 dark:text-blue-400">
-                    📅 Cadastro: {currentSemester}º Semestre de {currentYear}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="registrationNumber">Número de Matrícula *</Label>
-                  <Input
-                    id="registrationNumber"
-                    value={formData.registrationNumber}
-                    onChange={(e) => handleInputChange('registrationNumber', e.target.value)}
-                    placeholder="Ex: 2024001001"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Endereço */}
-            {step === 3 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Endereço</h3>
-
-                <div className="space-y-2">
-                  <Label htmlFor="zipcode">CEP *</Label>
-                  <div className="relative">
-                    <Input
-                      id="zipcode"
-                      value={formData.address.zipcode}
-                      onChange={(e) => handleCepChange(e.target.value)}
-                      placeholder="00000-000"
-                      maxLength={9}
-                      disabled={loadingCep}
-                    />
-                    {loadingCep && (
-                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                      </div>
+                    {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+                      <p className="text-xs text-destructive">As senhas ainda não são iguais.</p>
                     )}
                   </div>
-                  {cepError && (
-                    <p className="text-xs text-red-600">{cepError}</p>
-                  )}
-                  {!cepError && formData.address.zipcode.replace(/\D/g, '').length === 8 && !loadingCep && (
-                    <p className="text-xs text-green-600">✓ Endereço preenchido automaticamente</p>
-                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="document">CPF *</Label>
+                    <Input id="document" inputMode="numeric" value={formData.document} onChange={(e) => handleInputChange('document', formatCPF(e.target.value))} placeholder="000.000.000-00" maxLength={14} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="birthDate">Data de nascimento</Label>
+                    <Input id="birthDate" type="date" autoComplete="bday" value={formData.birthDate} onChange={(e) => handleInputChange('birthDate', e.target.value)} />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="phone">Telefone</Label>
+                    <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" value={formData.phone} onChange={(e) => handleInputChange('phone', formatPhone(e.target.value))} placeholder="(48) 99999-9999" maxLength={15} />
+                  </div>
                 </div>
+              )}
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2 space-y-2">
+              {step === 2 && (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="course">Curso *</Label>
+                    <Select value={formData.course} onValueChange={(value) => handleInputChange('course', value)}>
+                      <SelectTrigger id="course"><SelectValue placeholder="Selecione seu curso" /></SelectTrigger>
+                      <SelectContent>
+                        {courses.map((course) => (<SelectItem key={course} value={course}>{course}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="semester">Semestre atual *</Label>
+                    <Select value={formData.semester} onValueChange={(value) => handleInputChange('semester', value)} disabled={!formData.course}>
+                      <SelectTrigger id="semester"><SelectValue placeholder={formData.course ? 'Selecione o semestre' : 'Escolha o curso antes'} /></SelectTrigger>
+                      <SelectContent>
+                        {availableSemesters.map((semester) => (<SelectItem key={semester} value={semester}>{semester}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                    {courseInfo && (
+                      <p className="text-xs text-muted-foreground">{courseInfo.type} · {courseInfo.duration} semestres ({courseInfo.duration / 2} anos)</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="registrationNumber">Matrícula *</Label>
+                    <Input id="registrationNumber" inputMode="numeric" value={formData.registrationNumber} onChange={(e) => handleInputChange('registrationNumber', e.target.value)} placeholder="Ex.: 202401234567" />
+                  </div>
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2">
+                    <CalendarDays className="h-4 w-4" /> Cadastro no {currentSemester}º semestre de {currentYear}.
+                  </p>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="grid gap-5 sm:grid-cols-6">
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="zipcode">CEP *</Label>
+                    <div className="relative">
+                      <Input id="zipcode" inputMode="numeric" autoComplete="postal-code" value={formData.address.zipcode} onChange={(e) => handleCepChange(e.target.value)} placeholder="00000-000" maxLength={9} disabled={loadingCep} />
+                      {loadingCep && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
+                    </div>
+                    {cepError ? (
+                      <p className="text-xs text-destructive">{cepError}</p>
+                    ) : formData.address.zipcode.replace(/\D/g, '').length === 8 && !loadingCep ? (
+                      <p className="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><Check className="h-3.5 w-3.5" /> Endereço encontrado</p>
+                    ) : null}
+                  </div>
+                  <div className="space-y-2 sm:col-span-4">
                     <Label htmlFor="street">Logradouro *</Label>
-                    <Input
-                      id="street"
-                      value={formData.address.street}
-                      onChange={(e) => handleInputChange('address.street', e.target.value)}
-                      placeholder="Rua, Avenida, etc."
-                    />
+                    <Input id="street" autoComplete="address-line1" value={formData.address.street} onChange={(e) => handleInputChange('address.street', e.target.value)} placeholder="Rua, avenida…" />
                   </div>
-
-                  <div className="space-y-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="number">Número *</Label>
-                    <Input
-                      id="number"
-                      value={formData.address.number}
-                      onChange={(e) => handleInputChange('address.number', e.target.value)}
-                      placeholder="123"
-                    />
+                    <Input id="number" value={formData.address.number} onChange={(e) => handleInputChange('address.number', e.target.value)} placeholder="123" />
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="complement">Complemento</Label>
-                  <Input
-                    id="complement"
-                    value={formData.address.complement}
-                    onChange={(e) => handleInputChange('address.complement', e.target.value)}
-                    placeholder="Apto, Bloco, etc."
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                  <div className="space-y-2 sm:col-span-4">
+                    <Label htmlFor="complement">Complemento</Label>
+                    <Input id="complement" autoComplete="address-line2" value={formData.address.complement} onChange={(e) => handleInputChange('address.complement', e.target.value)} placeholder="Apto, bloco…" />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="neighborhood">Bairro *</Label>
-                    <Input
-                      id="neighborhood"
-                      value={formData.address.neighborhood}
-                      onChange={(e) => handleInputChange('address.neighborhood', e.target.value)}
-                      placeholder="Nome do bairro"
-                    />
+                    <Input id="neighborhood" value={formData.address.neighborhood} onChange={(e) => handleInputChange('address.neighborhood', e.target.value)} />
                   </div>
-
-                  <div className="space-y-2">
+                  <div className="space-y-2 sm:col-span-3">
                     <Label htmlFor="city">Cidade *</Label>
-                    <Input
-                      id="city"
-                      value={formData.address.city}
-                      onChange={(e) => handleInputChange('address.city', e.target.value)}
-                      placeholder="Nome da cidade"
-                    />
+                    <Input id="city" autoComplete="address-level2" value={formData.address.city} onChange={(e) => handleInputChange('address.city', e.target.value)} />
+                  </div>
+                  <div className="space-y-2 sm:col-span-1">
+                    <Label htmlFor="state">UF *</Label>
+                    <Select value={formData.address.state} onValueChange={(value) => handleInputChange('address.state', value)}>
+                      <SelectTrigger id="state"><SelectValue placeholder="UF" /></SelectTrigger>
+                      <SelectContent>
+                        {states.map((state) => (<SelectItem key={state} value={state}>{state}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
+              )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="state">Estado *</Label>
-                  <Select value={formData.address.state} onValueChange={(value) => handleInputChange('address.state', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o estado" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {states.map((state) => (
-                        <SelectItem key={state} value={state}>
-                          {state}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            )}
-
-            {/* Step 4: Contato de Emergência */}
-            {step === 4 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Contato de Emergência</h3>
-
-                <div className="space-y-2">
-                  <Label htmlFor="emergencyName">Nome Completo *</Label>
-                  <Input
-                    id="emergencyName"
-                    value={formData.emergencyContact.name}
-                    onChange={(e) => handleInputChange('emergencyContact.name', e.target.value)}
-                    placeholder="Nome do contato de emergência"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="emergencyPhone">Telefone *</Label>
-                  <Input
-                    id="emergencyPhone"
-                    value={formData.emergencyContact.phone}
-                    onChange={(e) => handleInputChange('emergencyContact.phone', formatPhone(e.target.value))}
-                    placeholder="(11) 99999-9999"
-                    maxLength={15}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="relationship">Parentesco *</Label>
-                  <Select value={formData.emergencyContact.relationship} onValueChange={(value) => handleInputChange('emergencyContact.relationship', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o parentesco" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {relationships.map((relationship) => (
-                        <SelectItem key={relationship} value={relationship}>
-                          {relationship}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            )}
-
-            {step === 4 && TURNSTILE_SITE_KEY && (
-
-              <div className="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-theme="auto" data-language="pt-br" data-size="flexible" />
-
-            )}
-
-
-            {/* Navigation buttons */}
-            <div className="flex justify-between pt-6">
-              <Button
-                variant="outline"
-                onClick={prevStep}
-                disabled={step === 1}
-              >
-                Anterior
-              </Button>
-
-              <Button
-                onClick={nextStep}
-                disabled={loading}
-              >
-                {loading ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Criando conta...
+              {step === 4 && (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="emergencyName">Nome completo *</Label>
+                    <Input id="emergencyName" value={formData.emergencyContact.name} onChange={(e) => handleInputChange('emergencyContact.name', e.target.value)} placeholder="Nome do contato" />
                   </div>
-                ) : step === 4 ? (
-                  'Criar Conta'
-                ) : (
-                  'Próximo'
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                  <div className="space-y-2">
+                    <Label htmlFor="emergencyPhone">Telefone *</Label>
+                    <Input id="emergencyPhone" type="tel" inputMode="tel" value={formData.emergencyContact.phone} onChange={(e) => handleInputChange('emergencyContact.phone', formatPhone(e.target.value))} placeholder="(48) 99999-9999" maxLength={15} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="relationship">Parentesco *</Label>
+                    <Select value={formData.emergencyContact.relationship} onValueChange={(value) => handleInputChange('emergencyContact.relationship', value)}>
+                      <SelectTrigger id="relationship"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        {relationships.map((relationship) => (<SelectItem key={relationship} value={relationship}>{relationship}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {TURNSTILE_SITE_KEY && (
+                    <div className="sm:col-span-2">
+                      <div className="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-theme="auto" data-language="pt-br" data-size="flexible" />
+                    </div>
+                  )}
+                </div>
+              )}
 
-        {/* Footer */}
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-500">
-            Já tem uma conta?{' '}
-            <Link href="/student-login-simple" className="text-blue-600 dark:text-blue-400 hover:underline">
-              Faça login aqui
-            </Link>
-          </p>
+              <div className="mt-8 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <Button type="button" variant="ghost" onClick={prevStep} disabled={step === 1 || loading} className="sm:w-auto">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+                </Button>
+                <Button type="submit" disabled={loading} className="bg-emerald-600 text-white hover:bg-emerald-700 sm:min-w-40">
+                  {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Criando conta…</>)
+                    : step === 4 ? (<>Criar conta <Check className="ml-2 h-4 w-4" /></>)
+                    : (<>Próximo <ArrowRight className="ml-2 h-4 w-4" /></>)}
+                </Button>
+              </div>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Já tem conta?{' '}
+              <Link href="/student-login-simple" className="font-medium text-foreground underline-offset-4 hover:underline">Entrar no portal</Link>
+            </p>
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

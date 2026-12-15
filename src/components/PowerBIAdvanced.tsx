@@ -199,7 +199,7 @@ export default function PowerBIAdvanced() {
   return (
     <div className="space-y-6">
       {/* Cabeçalho Avançado */}
-      <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+      <Card className="bg-cyan-700 text-white">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>

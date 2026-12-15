@@ -27,7 +27,7 @@ import {
   RefreshCw,
   ArrowRightLeft
 } from 'lucide-react'
-import { getSupabaseBrowserClient } from '@/lib/supabase-browser'
+import { useLiveRefresh } from '@/lib/use-live-refresh'
 
 interface ChatUser {
   id: string
@@ -104,8 +104,6 @@ export default function AppointmentsPanel() {
   const [transferReason, setTransferReason] = useState('')
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [transferring, setTransferring] = useState(false)
-
-  const supabaseRealtime = useMemo(() => getSupabaseBrowserClient(), [])
   const realtimeRefreshTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const loadAppointments = useCallback(async (options?: { skipLoadingState?: boolean }) => {
@@ -249,40 +247,7 @@ export default function AppointmentsPanel() {
     }, 400)
   }, [loadAppointments])
 
-  useEffect(() => {
-    const client = supabaseRealtime
-    if (!client) {
-      return
-    }
-
-    const channelName = `coordinator-fiscal-appointments-${Math.random().toString(36).slice(2, 10)}`
-    const channel = client
-      .channel(channelName)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'fiscal_appointments'
-      }, () => {
-        scheduleRealtimeRefresh()
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'fiscal_appointment_notes'
-      }, () => {
-        scheduleRealtimeRefresh()
-      })
-      .subscribe()
-
-    return () => {
-      if (realtimeRefreshTimeout.current) {
-        clearTimeout(realtimeRefreshTimeout.current)
-        realtimeRefreshTimeout.current = null
-      }
-
-      client.removeChannel(channel)
-    }
-  }, [supabaseRealtime, scheduleRealtimeRefresh])
+  useLiveRefresh(scheduleRealtimeRefresh, true)
 
   const updateAppointmentStatus = async (appointmentId: string, status: string, notes?: string, source?: 'chat' | 'fiscal') => {
     try {

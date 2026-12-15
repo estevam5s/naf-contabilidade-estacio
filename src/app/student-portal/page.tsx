@@ -59,6 +59,9 @@ import ChatLinkGenerator from '@/components/coordinator/ChatLinkGenerator'
 import ExternalCoursesViewer from '@/components/ExternalCoursesViewer'
 import PasswordChangeForm from '@/components/PasswordChangeForm'
 import studentSession from '@/lib/studentSession'
+import CorbelShell, { type CorbelGroup, type CorbelPage } from '@/components/corbel/CorbelShell'
+import StudentOverview from '@/components/corbel/StudentOverview'
+import { LayoutDashboard as LDash, CalendarDays as CalDays, GraduationCap as GradCap, LineChart as LChart, Bot as BotIcon, UserRound as UserR, Library as Lib, FileText as FText, BookOpen as BOpen, Home as HomeIcon } from 'lucide-react'
 
 interface StudentProfile {
   id: string
@@ -293,42 +296,24 @@ export default function StudentPortal() {
         }
 
         // Buscar dados do dashboard (API unificada que funciona em produção e desenvolvimento)
-        let response = await fetch('/api/students/dashboard-unified', {
+        const response = await fetch('/api/students/dashboard-unified', {
           headers: {
             'Authorization': `Bearer ${token}`
           }
         })
-
-        // Se a API unificada falhar, tentar outras como fallback
-        if (!response.ok) {
-          console.warn('API dashboard-unified falhou, tentando fallback para dashboard-real')
-          response = await fetch('/api/students/dashboard-real', {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          })
-
-          if (!response.ok) {
-            console.warn('API dashboard-real falhou, tentando fallback para dashboard regular')
-            response = await fetch('/api/students/dashboard', {
-              headers: {
-                'Authorization': `Bearer ${token}`
-              }
-            })
-          }
-        }
 
         if (response.ok) {
           const data = await response.json()
           console.log('📊 Dados do dashboard recebidos:', {
             hasFiscalAppointments: !!data.fiscalAppointments,
             fiscalAppointmentsCount: data.fiscalAppointments?.length || 0,
-            fiscalAppointments: data.fiscalAppointments,
             hasProfile: !!data.profile,
             hasStats: !!data.stats,
             stats: data.stats
           })
           setDashboardData(data)
+          // o perfil vem do servidor: não depende de cópia antiga no navegador
+          if (data.profile) setUser((prev) => ({ ...(prev || {}), ...data.profile }) as StudentProfile)
 
           // Inicializar profileData com dados do dashboard
           if (data.profile) {
@@ -736,9 +721,32 @@ export default function StudentPortal() {
     ['AGENDADO', 'EM_ANDAMENTO', 'PENDENTE'].includes(att.status)
   ).length || 0
 
+  const STUDENT_PAGES: Record<string, CorbelPage> = {
+    dashboard: { label: 'Visão geral', title: `Olá, ${(user.name || 'estudante').split(' ')[0]}`, icon: LDash },
+    attendances: { label: 'Atendimentos', title: 'Meus atendimentos', icon: CalDays, badge: openRequests || undefined },
+    trainings: { label: 'Treinamentos', title: 'Treinamentos', icon: BOpen },
+    courses: { label: 'Cursos', title: 'Cursos externos', icon: Lib },
+    analytics: { label: 'Análises', title: 'Meu desempenho', icon: LChart },
+    reports: { label: 'Relatórios', title: 'Relatórios', icon: FText },
+    assistant: { label: 'Assistente', title: 'Assistente contábil', icon: BotIcon },
+    profile: { label: 'Perfil', title: 'Meu perfil', icon: UserR },
+  }
+  const STUDENT_GROUPS: CorbelGroup[] = [
+    { id: 'painel', label: 'Painel', icon: LDash, pages: ['dashboard'] },
+    { id: 'atendimentos', label: 'Atendimentos', icon: CalDays, pages: ['attendances'] },
+    { id: 'aprendizado', label: 'Aprendizado', icon: GradCap, pages: ['trainings', 'courses'] },
+    { id: 'desempenho', label: 'Desempenho', icon: LChart, pages: ['analytics', 'reports'] },
+    { id: 'assistente', label: 'Assistente', icon: BotIcon, pages: ['assistant'] },
+    { id: 'conta', label: 'Conta', icon: UserR, pages: ['profile'] },
+  ]
+  const goStudentTab = (val: string) => {
+    setSelectedTab(val)
+    if (val === 'profile' && !profileData && !profileLoading) loadProfile()
+    if (val === 'analytics' && !analyticsData && !analyticsLoading) loadAnalytics()
+  }
+
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 pt-12">
         {/* Fullscreen Assistant Overlay */}
       {assistantFullscreen && (
         <div className="fixed inset-0 bg-white dark:bg-gray-950 z-50 flex flex-col">
@@ -874,205 +882,26 @@ export default function StudentPortal() {
         </div>
       )}
 
-      {/* Header com Navegação */}
-      <header className="bg-white dark:bg-gray-950/80 backdrop-blur-md shadow-lg border-b border-slate-200/50">
-        <div className="w-full px-6 lg:px-8 py-6">
-          <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
-            {/* Title */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-              <div className="flex items-center gap-3">
-                <DashboardInlineNav
-                  label="Menu"
-                  triggerClassName="bg-white/80 dark:bg-gray-900/80"
-                  className="flex-shrink-0"
-                />
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl shadow-lg">
-                    <GraduationCap className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-slate-700 bg-clip-text text-transparent">
-                      Portal do Estudante
-                    </h1>
-                    <p className="text-slate-600 font-semibold mt-1">ESTUDANTE | Painel Acadêmico</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 justify-start sm:justify-end">
-              <div className="flex items-center gap-2 px-3 py-2 bg-emerald-100 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full" />
-                <span className="text-xs text-emerald-700 font-medium">ONLINE</span>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => { void handleLogout() }}
-                className="border-slate-300 hover:border-red-300 hover:text-red-600"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Sair
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Módulos de Gestão */}
-      <section className="py-6 bg-white dark:bg-gray-950">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-300">Acesso Rápido</h2>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {quickLinks.map((item) => {
-              const Icon = item.icon
-              const isActive = selectedTab === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTab(item.value)
-                    document.getElementById('student-portal-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }}
-                  className={`flex-shrink-0 flex items-center gap-3 px-4 py-3 rounded-lg border transition-all duration-200 ${
-                    isActive
-                      ? 'bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800 shadow-sm'
-                      : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800'
-                  }`}
-                >
-                  <Icon className={`h-5 w-5 ${isActive ? 'text-blue-600' : 'text-gray-600 dark:text-gray-400'}`} />
-                  <span className={`text-sm font-medium whitespace-nowrap ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-gray-700 dark:text-gray-300'}`}>
-                    {item.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <main className="w-full px-4 sm:px-6 lg:px-8 py-8">
-        <Tabs
-          id="student-portal-tabs"
-          value={selectedTab}
-          onValueChange={(val) => {
-            setSelectedTab(val)
-            if (val === 'profile' && !profileData && !profileLoading) {
-              loadProfile()
-            }
-          }}
-        >
-          <TabsList className="sr-only">
-            <TabsTrigger className="w-full justify-center" value="dashboard">Dashboard</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="attendances">Atendimentos Fiscais</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="trainings">Treinamentos</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="courses">Cursos</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="analytics">Analytics</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="reports">Relatórios</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="profile">Perfil</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="chat">Chat</TabsTrigger>
-            <TabsTrigger className="w-full justify-center" value="assistant">Assistente IA</TabsTrigger>
-          </TabsList>
-
+      <CorbelShell
+        brand="NAF Estácio"
+        brandSub="Portal do estudante"
+        groups={STUDENT_GROUPS}
+        pages={STUDENT_PAGES}
+        view={STUDENT_PAGES[selectedTab] ? selectedTab : 'dashboard'}
+        onView={goStudentTab}
+        user={{ name: user.name || 'Estudante', role: [user.course, user.semester && (/semestre/i.test(String(user.semester)) ? String(user.semester) : `${user.semester}º semestre`)].filter(Boolean).join(' · ') }}
+        notices={(dashboardData.fiscalAppointments || [])
+          .filter((a) => ['pending', 'scheduled', 'confirmed'].includes(a.status))
+          .slice(0, 6)
+          .map((a) => ({ id: a.id, text: `${a.client_name}: ${a.service_title || a.service_type}${a.preferred_date ? ` em ${new Date(a.preferred_date + 'T12:00:00').toLocaleDateString('pt-BR')}` : ''}`, at: a.created_at, icon: CalDays, unread: a.status === 'pending', onOpen: () => goStudentTab('attendances') }))}
+        live={{ value: openRequests, label: 'em aberto', title: 'Atendimentos seus ainda em aberto' }}
+        dock={[{ id: 'site', label: 'Ver o site', icon: HomeIcon, onClick: () => window.open('/', '_blank', 'noopener') }]}
+        onLogout={() => { void handleLogout() }}
+      >
+        <Tabs id="student-portal-tabs" value={selectedTab} onValueChange={goStudentTab}>
           {/* Dashboard Tab */}
-          <TabsContent value="dashboard" className="mt-6 space-y-6">
-            {/* Estatísticas principais */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6">
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total de Atendimentos</p>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{dashboardData.stats.totalAttendances}</p>
-                    </div>
-                    <Target className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <p className="text-xs text-green-600 mt-2">Histórico completo</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Taxa de Sucesso</p>
-                      <p className="text-2xl font-bold text-green-600">{dashboardData.stats.successRate}%</p>
-                    </div>
-                    <CheckCircle className="h-8 w-8 text-green-600" />
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    {dashboardData.stats.completedAttendances} de {dashboardData.stats.totalAttendances} concluídos
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avaliação Clientes</p>
-                      <p className="text-2xl font-bold text-yellow-600">{dashboardData.stats.avgRating.toFixed(1)}</p>
-                    </div>
-                    <Star className="h-8 w-8 text-yellow-600" />
-                  </div>
-                  <div className="flex mt-1">
-                    {[1,2,3,4,5].map(star => (
-                      <Star
-                        key={star}
-                        className={`h-4 w-4 ${star <= dashboardData.stats.avgRating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
-                      />
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Performance Geral</p>
-                      <p className="text-2xl font-bold text-purple-600">{dashboardData.stats.avgPerformanceScore.toFixed(1)}</p>
-                    </div>
-                    <Award className="h-8 w-8 text-purple-600" />
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    Avaliações dos supervisores
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Atendimentos Pendentes</p>
-                      <p className="text-2xl font-bold text-orange-500">{pendingAttendances}</p>
-                    </div>
-                    <ClipboardList className="h-8 w-8 text-orange-500" />
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    {dashboardData.stats.totalAttendances} atendimentos registrados no total
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 dark:bg-gray-900 dark:border-gray-800">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Solicitações em Aberto</p>
-                      <p className="text-2xl font-bold text-blue-500">{openRequests}</p>
-                    </div>
-                    <MessageCircle className="h-8 w-8 text-blue-500" />
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    Inclui atendimentos em andamento ou aguardando confirmação
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+          <TabsContent value="dashboard" className="mt-0 space-y-6">
+            <StudentOverview data={dashboardData as any} onGo={goStudentTab} />
 
             {/* Seção de Gráficos de Performance */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -2175,7 +2004,7 @@ export default function StudentPortal() {
             <ChatLinkGenerator />
           </TabsContent>
         </Tabs>
-      </main>
+      </CorbelShell>
 
       {/* Modal de Detalhes do Atendimento */}
       {selectedAttendance && (
@@ -2284,8 +2113,6 @@ export default function StudentPortal() {
         </div>
       )}
 
-        <NAFFooter />
-      </div>
     </>
   )
 }

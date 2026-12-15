@@ -951,7 +951,7 @@ export default function CourseContent({
           Voltar
         </Button>
         <div className="flex-1">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             {course.title}
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">{course.description}</p>
@@ -1080,7 +1080,7 @@ export default function CourseContent({
                                   <Button
                                     size="sm"
                                     onClick={() => handleStartModule(module.id)}
-                                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                                    className="bg-cyan-700 hover:bg-cyan-800"
                                   >
                                     <Play className="h-3 w-3 mr-1" />
                                     Iniciar

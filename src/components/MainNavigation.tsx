@@ -172,9 +172,10 @@ const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
           {/* Logo */}
           {showBrand && (
             <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-2 rounded-lg">
-                <Calculator className="h-6 w-6" />
-              </div>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                <img src="/brand/estacio-mark.svg" alt="" width={26} height={26} />
+              </span>
+              <span className="text-base font-bold text-gray-900 dark:text-white sm:hidden">NAF Estácio</span>
               <div className="hidden sm:block">
                 <h1 className="text-xl font-bold text-gray-900 dark:text-white">NAF Estácio Florianópolis</h1>
                 <p className="text-xs text-gray-600 dark:text-gray-400">Núcleo de Apoio Fiscal</p>

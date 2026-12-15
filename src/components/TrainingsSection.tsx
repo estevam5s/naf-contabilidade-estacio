@@ -349,13 +349,6 @@ export default function TrainingsSection() {
 
       let token = localStorage.getItem('student_token')
 
-      // Mock token para desenvolvimento se não existir
-      if (!token) {
-        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdHVkZW50SWQiOiJzdHVkZW50LTEiLCJyb2xlIjoic3R1ZGVudCIsIm5hbWUiOiJBbHVubyBUZXN0ZSJ9.mock'
-        localStorage.setItem('student_token', mockToken)
-        token = mockToken
-      }
-
       console.log('📝 Matriculando no curso:', courseId)
 
       const response = await fetch('/api/courses/enroll', {
@@ -443,7 +436,7 @@ export default function TrainingsSection() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
             Treinamentos NAF
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
@@ -602,7 +595,7 @@ export default function TrainingsSection() {
                     <div className="flex gap-2 pt-2">
                       {!course.isEnrolled ? (
                         <Button
-                          className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                          className="flex-1 bg-cyan-700 hover:bg-cyan-800"
                           onClick={() => handleEnrollCourse(course.id)}
                           disabled={enrolling === course.id}
                         >

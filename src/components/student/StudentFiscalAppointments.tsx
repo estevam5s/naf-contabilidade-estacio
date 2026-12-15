@@ -37,7 +37,7 @@ import {
 } from 'lucide-react'
 import FeedbackModal from './FeedbackModal'
 import AttendanceRegistrationModal from './AttendanceRegistrationModal'
-import { getSupabaseBrowserClient } from '@/lib/supabase-browser'
+import { useLiveRefresh } from '@/lib/use-live-refresh'
 
 interface FiscalAppointment {
   id: string
@@ -250,7 +250,6 @@ export default function StudentFiscalAppointments({ token }: StudentFiscalAppoin
   })
   const [registrationSaving, setRegistrationSaving] = useState(false)
   const [registrationError, setRegistrationError] = useState('')
-  const supabaseRealtime = useMemo(() => getSupabaseBrowserClient(), [])
   const realtimeRefreshTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const loadAppointments = useCallback(async (options?: { skipLoadingState?: boolean }) => {
@@ -323,40 +322,7 @@ export default function StudentFiscalAppointments({ token }: StudentFiscalAppoin
     }, 400)
   }, [loadAppointments])
 
-  useEffect(() => {
-    const client = supabaseRealtime
-    if (!client || !token) {
-      return
-    }
-
-    const channelName = `student-fiscal-appointments-${Math.random().toString(36).slice(2, 10)}`
-    const channel = client
-      .channel(channelName)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'fiscal_appointments'
-      }, () => {
-        scheduleRealtimeRefresh()
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'fiscal_appointment_notes'
-      }, () => {
-        scheduleRealtimeRefresh()
-      })
-      .subscribe()
-
-    return () => {
-      if (realtimeRefreshTimeout.current) {
-        clearTimeout(realtimeRefreshTimeout.current)
-        realtimeRefreshTimeout.current = null
-      }
-
-      client.removeChannel(channel)
-    }
-  }, [supabaseRealtime, token, scheduleRealtimeRefresh])
+  useLiveRefresh(scheduleRealtimeRefresh, !!token)
 
   const handleRegistrationSubmit = async (data: { stepByStep: string; stages: string; summary: string }) => {
     if (!selectedAppointment) return

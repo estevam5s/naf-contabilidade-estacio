@@ -21,6 +21,10 @@ export default function CoordinatorLogin() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
+  const safeNext = () => {
+    const n = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null
+    return n && n.startsWith('/') && !n.startsWith('//') ? n : '/coordinator-dashboard'
+  }
 
 
   useEffect(() => { loadTurnstile(); }, [])
@@ -42,12 +46,9 @@ export default function CoordinatorLogin() {
       const data = await response.json()
 
       if (response.ok) {
-        // Salvar token no localStorage ou sessionStorage
-        localStorage.setItem('coordinator_token', data.token)
-        localStorage.setItem('coordinator_user', JSON.stringify(data.user))
-
-        // Redirecionar para o dashboard
-        router.push('/coordinator-dashboard')
+        // A sessão fica no cookie HttpOnly definido pelo servidor; nada sensível no localStorage
+        localStorage.removeItem('coordinator_token')
+        router.replace(safeNext())
       } else {
         setError(data.message || 'Erro ao fazer login')
       }
@@ -59,12 +60,13 @@ export default function CoordinatorLogin() {
     }
   }
 
-  // Verificar se já está logado
+  // Já logado? Quem decide é o servidor (cookie válido), evitando ida e volta com o middleware
   useEffect(() => {
-    const token = localStorage.getItem('coordinator_token')
-    if (token) {
-      router.push('/coordinator-dashboard')
-    }
+    localStorage.removeItem('coordinator_token')
+    localStorage.removeItem('coordinator_user')
+    fetch('/api/coordinator/auth/me', { cache: 'no-store' })
+      .then((r) => { if (r.ok) router.replace(safeNext()) })
+      .catch(() => {})
   }, [router])
 
   return (
@@ -84,7 +86,7 @@ export default function CoordinatorLogin() {
             <Card className="border border-white/60 dark:border-white/10 shadow-2xl backdrop-blur-sm dark:bg-gray-900/95">
               <CardHeader className="space-y-4 pb-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/40">
+                  <div className="w-12 h-12 rounded-xl bg-cyan-700 flex items-center justify-center text-white shadow-lg shadow-blue-500/40">
                     <Shield className="h-6 w-6" />
                   </div>
                   <div>
@@ -165,7 +167,7 @@ export default function CoordinatorLogin() {
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-12 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-lg shadow-blue-500/40"
+                    className="w-full h-12 bg-cyan-700 hover:bg-cyan-800 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-lg shadow-blue-500/40"
                   >
                     {loading ? (
                       <div className="flex items-center">
@@ -232,7 +234,7 @@ export default function CoordinatorLogin() {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-2xl shadow-xl text-white p-6 space-y-4">
+              <div className="bg-[#0c3b4a] rounded-2xl shadow-xl text-white p-6 space-y-4">
                 <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-blue-100">
                   <Shield className="h-4 w-4" /> Segurança e conformidade
                 </div>
@@ -242,7 +244,7 @@ export default function CoordinatorLogin() {
                 <p className="text-sm text-blue-100/80">
                   O painel oferece recursos exclusivos para coordenadores monitorarem a operação do NAF e obterem insights decisivos.
                 </p>
-                <Link href="/naf-management" className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white transition-colors">
+                <Link href="/coordinator-dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white transition-colors">
                   Explorar recursos avançados
                   <ArrowRight className="h-4 w-4" />
                 </Link>

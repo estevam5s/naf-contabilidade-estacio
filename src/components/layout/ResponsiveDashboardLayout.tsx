@@ -125,7 +125,7 @@ export default function ResponsiveDashboardLayout({
                   {/* Mobile Sidebar Header */}
                   <div className="p-6 border-b border-gray-200 dark:border-gray-800">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center">
                         <User className="h-5 w-5 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -207,7 +207,7 @@ export default function ResponsiveDashboardLayout({
           {/* Desktop Sidebar Header */}
           <div className="p-6 border-b border-gray-200 dark:border-gray-800">
             <Link href="/" className="flex items-center gap-3 mb-6 group">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-cyan-700 flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
                 <Home className="h-6 w-6 text-white" />
               </div>
               <div>
@@ -217,7 +217,7 @@ export default function ResponsiveDashboardLayout({
             </Link>
 
             <div className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center">
                 <User className="h-5 w-5 text-white" />
               </div>
               <div className="flex-1 min-w-0">

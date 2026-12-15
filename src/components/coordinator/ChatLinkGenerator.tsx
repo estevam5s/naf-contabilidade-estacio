@@ -173,7 +173,7 @@ export default function ChatLinkGenerator() {
               <Button
                 onClick={generateLink}
                 disabled={isGenerating || !linkName.trim()}
-                className="w-full h-12 text-base font-medium bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                className="w-full h-12 text-base font-medium bg-cyan-700 hover:bg-cyan-800"
               >
                 {isGenerating ? (
                   <>
@@ -266,7 +266,7 @@ export default function ChatLinkGenerator() {
                   </Button>
                   <Button
                     onClick={copyToClipboard}
-                    className="flex-1 h-11 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                    className="flex-1 h-11 bg-cyan-700 hover:bg-cyan-800"
                   >
                     {copied ? (
                       <>

@@ -9,7 +9,7 @@
 ### 2. **Configuração do Email**
 - **Email remetente**: souzaestevam925@gmail.com
 - **Email destino**: souzaestevam925@gmail.com
-- **Senha de app Gmail**: kczj vzqk nlse iddy
+- **Senha de app Gmail**: <SENHA_APP_REMOVIDA>
 - **Arquivo de configuração**: `.env.local`
 
 ### 3. **Template HTML Profissional**
@@ -60,7 +60,7 @@ node test-email-nodemailer.js
 ### 2. `/.env.local`
 ```env
 EMAIL_USER=souzaestevam925@gmail.com
-EMAIL_PASSWORD=kczj vzqk nlse iddy
+EMAIL_PASSWORD=<SENHA_APP_REMOVIDA>
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 ```

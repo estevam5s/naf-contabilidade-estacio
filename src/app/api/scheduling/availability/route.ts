@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
 /**
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
     
     console.log('💾 Dados a inserir:', JSON.stringify(insertData, null, 2))
     console.log('🔑 Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL ? 'OK' : 'FALTANDO')
-    console.log('🔑 Supabase Key:', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'OK' : 'FALTANDO')
+    console.log('🔑 Supabase Key:', process.env.SUPABASE_SERVICE_ROLE_KEY ? 'OK' : 'FALTANDO')
 
     // Inserir novo registro
     const { data, error } = await supabase

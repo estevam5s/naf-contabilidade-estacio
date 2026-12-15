@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { supabase } from '@/lib/supabase'
+import { setCoordinatorCookie, COORDINATOR_SESSION_HOURS } from '@/lib/coordinator-session'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +22,7 @@ export async function POST(request: NextRequest) {
     const { data: user, error } = await supabase
       .from('coordinator_users')
       .select('*')
-      .eq('email', email)
+      .eq('email', String(email).trim().toLowerCase())
       .eq('is_active', true)
       .single()
 
@@ -59,8 +61,8 @@ export async function POST(request: NextRequest) {
         email: user.email,
         role: 'coordinator'
       },
-      process.env.NEXTAUTH_SECRET || 'your-secret-key',
-      { expiresIn: '8h' }
+      getAuthSecret(),
+      { expiresIn: `${COORDINATOR_SESSION_HOURS}h`, algorithm: 'HS256' }
     )
 
     // Salvar sessão no banco
@@ -91,7 +93,7 @@ export async function POST(request: NextRequest) {
         user_agent: request.headers.get('user-agent') || ''
       })
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       message: 'Login realizado com sucesso',
       token,
       user: {
@@ -100,6 +102,7 @@ export async function POST(request: NextRequest) {
         lastLogin: user.last_login
       }
     })
+    return setCoordinatorCookie(res, token)
 
   } catch (error) {
     console.error('Erro no login:', error)

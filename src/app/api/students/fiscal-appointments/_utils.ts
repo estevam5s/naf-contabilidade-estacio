@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 interface StudentTokenPayload {
   studentId?: string
@@ -10,17 +11,10 @@ interface StudentTokenPayload {
 
 export async function verifyStudentToken(token: string): Promise<StudentTokenPayload | null> {
   try {
-    if (token === 'test-token-123') {
-      return {
-        studentId: 'test-student-123',
-        email: 'student@test.com',
-        role: 'student'
-      }
-    }
 
     const decoded = jwt.verify(
       token,
-      process.env.NEXTAUTH_SECRET || 'your-secret-key'
+      getAuthSecret()
     ) as StudentTokenPayload
 
     if (!decoded.studentId && !decoded.id) {

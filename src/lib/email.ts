@@ -35,8 +35,8 @@ class EmailService {
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: false,
       auth: {
-        user: process.env.SMTP_USER || 'naf.contabil@gmail.com',
-        pass: process.env.SMTP_PASS || 'senha_app_gmail'
+        user: process.env.SMTP_USER || process.env.EMAIL_USER,
+        pass: process.env.SMTP_PASS || process.env.EMAIL_PASS
       }
     })
   }

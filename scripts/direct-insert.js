@@ -1,7 +1,7 @@
 // Direct insert using service role key
 async function createStudent() {
   const SUPABASE_URL = 'https://gaevnrnthqxiwrdypour.supabase.co';
-  const SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhZXZucm50aHF4aXdyZHlwb3VyIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NzcxMTE3MywiZXhwIjoyMDczMjg3MTczfQ.1aKzZEOl_tEn3wKv2Z6Rw4X-sGqnOTfOxI4TnXpTGao';
+  const SERVICE_KEY = '<JWT_REMOVIDO>';
 
   const studentData = {
     email: 'ana.santos@estudante.edu.br',

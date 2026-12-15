@@ -30,7 +30,7 @@ if [ -z "$SUPABASE_DB_URL" ]; then
     echo -e "${YELLOW}⚠️  Variável SUPABASE_DB_URL não encontrada${NC}"
     echo ""
     echo "Por favor, defina a URL do banco de dados:"
-    echo "export SUPABASE_DB_URL='postgresql://postgres:[password]@[host]:5432/postgres'"
+    echo "export SUPABASE_DB_URL='postgresql://postgres:<SENHA_REMOVIDA>@[host]:5432/postgres'"
     echo ""
     echo "Ou execute o SQL manualmente no Supabase Dashboard:"
     echo "1. Acesse https://supabase.com/dashboard"

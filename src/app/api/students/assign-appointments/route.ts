@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import jwt from 'jsonwebtoken'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ async function verifyStudentToken(token: string): Promise<any> {
   try {
     const decoded = jwt.verify(
       token,
-      process.env.NEXTAUTH_SECRET || 'your-secret-key'
+      getAuthSecret()
     ) as any
 
     if (!decoded.studentId && !decoded.id) {

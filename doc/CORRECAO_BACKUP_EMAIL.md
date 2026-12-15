@@ -13,7 +13,7 @@ POST https://naf.ltdestacio.com.br/api/backup/send-email 500 (Internal Server Er
 
 **Adicionado**:
 ```env
-EMAIL_APP_PASSWORD=kczj vzqk nlse iddy
+EMAIL_APP_PASSWORD=<SENHA_APP_REMOVIDA>
 ```
 
 **Corrigido URL do Supabase**:
@@ -30,7 +30,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://gaevnrnthqxiwrdypour.supabase.co
 EMAILJS_SERVICE_ID=service_xehr3ta
 EMAILJS_TEMPLATE_ID=template_d2rfx39
 EMAILJS_PUBLIC_KEY=nGm0I7osOMW7psoqF
-GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
 ```
 
 ### 2. **Atualização da API** (`src/app/api/backup/send-email/route.ts`)
@@ -151,7 +151,7 @@ Antes de testar, confirme:
 
 ### Gmail:
 - **Email**: souzaestevam925@gmail.com
-- **Senha de App**: `kczj vzqk nlse iddy` (COM espaços no .env)
+- **Senha de App**: `<SENHA_APP_REMOVIDA>` (COM espaços no .env)
 - **Senha de App (usada)**: `kcvzqknlseiddy` (SEM espaços no código)
 
 ### Supabase:
@@ -164,7 +164,7 @@ Antes de testar, confirme:
 - **Public Key**: nGm0I7osOMW7psoqF
 
 ### Gemini AI:
-- **API Key**: AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+- **API Key**: <GOOGLE_KEY_REMOVIDA>
 
 ## ✅ Status
 

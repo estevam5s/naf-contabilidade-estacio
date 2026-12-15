@@ -63,7 +63,7 @@ graph TD
 ### Opção 1: Via Script (Requer psql)
 ```bash
 # No terminal, na raiz do projeto:
-export SUPABASE_DB_URL='postgresql://postgres:[senha]@[host]:5432/postgres'
+export SUPABASE_DB_URL='postgresql://postgres:<SENHA_REMOVIDA>@[host]:5432/postgres'
 ./scripts/apply-attendance-fields-migration.sh
 ```
 

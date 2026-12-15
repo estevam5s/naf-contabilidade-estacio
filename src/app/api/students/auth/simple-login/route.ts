@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import { supabaseAdmin } from '@/lib/supabase'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
         email: dbStudent.email,
         role: 'student'
       },
-      process.env.NEXTAUTH_SECRET || 'your-secret-key',
+      getAuthSecret(),
       { expiresIn: '8h' }
     )
 

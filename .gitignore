@@ -1,4 +1,5 @@
 node_modules/
+github.md
 .next/
 .env
 .env.*
@@ -20,3 +21,18 @@ credentials.txt
 *.key
 creds.txt
 keys.txt
+.vercel
+.env*
+
+# metadados do macOS (volumes exFAT)
+._*
+.AppleDouble
+.Spotlight-V100
+.Trashes
+# credenciais locais
+contas.txt
+github.md
+dashboard.md
+
+# dados exportados do banco (contêm dados pessoais: LGPD)
+backup_*.json

@@ -3,21 +3,57 @@ import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import fs from 'fs'
 import path from 'path'
+import crypto from 'crypto'
+import jwt from 'jsonwebtoken'
+import { getAuthSecret } from '@/lib/auth-secret'
+import { readCoordinator } from '@/lib/coordinator-guard'
+
+const DANGER_ACTIONS = ['delete', 'confirm', 'view'] as const
+type DangerAction = (typeof DANGER_ACTIONS)[number]
+const codeHash = (code: string, userId: string) =>
+  crypto.createHmac('sha256', getAuthSecret()).update(`${userId}:${code}`).digest('hex')
+
+/** Gera o código de 6 dígitos, envia por e-mail ao coordenador e devolve um desafio assinado (10 min). */
+async function issueChallenge(userId: string, email: string, act: DangerAction) {
+  const code = crypto.randomInt(100000, 1000000).toString()
+  const challenge = jwt.sign({ sub: userId, act, h: codeHash(code, userId) }, getAuthSecret(), { expiresIn: '10m', algorithm: 'HS256' })
+  const to = email || EMAIL_DESTINO
+  if (!to || !process.env.EMAIL_USER) throw new Error('E-mail de envio não configurado no servidor')
+  await transporter.sendMail({
+    from: `"NAF Estácio" <${process.env.EMAIL_USER}>`,
+    to,
+    subject: 'Código de verificação: operação crítica no painel NAF',
+    text: `Seu código é ${code}. Ele vale por 10 minutos e libera apenas a ação solicitada (${act}). Se não foi você, troque sua senha.`,
+    html: `<p>Seu código de verificação é:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>Vale por 10 minutos e libera apenas a ação solicitada (<b>${act}</b>).</p><p>Se não foi você, troque sua senha do painel.</p>`,
+  })
+  return { challenge, sentTo: to.replace(/^(.).*(@.*)$/, '$1***$2') }
+}
+
+function checkChallenge(challenge: string, code: string, userId: string, act: string) {
+  try {
+    const p = jwt.verify(challenge, getAuthSecret(), { algorithms: ['HS256'] }) as { sub: string; act: string; h: string }
+    if (p.sub !== userId || p.act !== act) return false
+    const a = Buffer.from(p.h, 'hex'), b = Buffer.from(codeHash(code, userId), 'hex')
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return false
+  }
+}
 
 // Inicializar cliente Supabase
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 // Configuração de Email com Nodemailer
-const EMAIL_DESTINO = 'souzaestevam925@gmail.com'
+const EMAIL_DESTINO = process.env.DANGER_ZONE_EMAIL || process.env.EMAIL_USER || ''
 
 // Criar transporter para envio de emails
 const transporter = nodemailer.createTransport({
   service: 'gmail', // Pode ser alterado para outro serviço
   auth: {
-    user: process.env.EMAIL_USER || 'souzaestevam925@gmail.com', // Configurar no .env
-    pass: process.env.EMAIL_PASSWORD || 'kczj vzqk nlse iddy', // Senha de app do Gmail
+    user: process.env.EMAIL_USER,
+    pass: (process.env.EMAIL_PASS || process.env.EMAIL_APP_PASSWORD || process.env.EMAIL_PASSWORD || '').replace(/\s/g, ''),
   },
 })
 
@@ -244,8 +280,26 @@ async function sendBackupEmail(backupData: any, backupRecord: any, coordinatorNa
 // Função principal do endpoint POST
 export async function POST(request: NextRequest) {
   try {
+    const claims = readCoordinator(request)
+    if (!claims) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
     const body = await request.json()
-    const { action, twoFactorCode, coordinatorId, coordinatorEmail, coordinatorName } = body
+    const { action, twoFactorCode, challenge, coordinatorName } = body
+    // identidade vem do token, nunca do corpo da requisição
+    const coordinatorId = claims.userId
+    const coordinatorEmail = claims.email
+
+    if (action === 'request-code') {
+      const target = body.target as DangerAction
+      if (!DANGER_ACTIONS.includes(target)) return NextResponse.json({ error: 'Ação inválida' }, { status: 400 })
+      try {
+        const issued = await issueChallenge(coordinatorId, coordinatorEmail, target)
+        await logAuditAction('DANGER_CODE_SENT', coordinatorId, true, target)
+        return NextResponse.json(issued)
+      } catch (e) {
+        console.error('danger-zone: falha ao enviar código', e)
+        return NextResponse.json({ error: 'Não foi possível enviar o código por e-mail' }, { status: 502 })
+      }
+    }
 
     console.log('🔐 Request recebido:', {
       action,
@@ -256,7 +310,8 @@ export async function POST(request: NextRequest) {
     })
 
     // Validar código 2FA (em produção, isso seria feito com um serviço real de 2FA)
-    if (!twoFactorCode || twoFactorCode.length !== 6) {
+    if (!twoFactorCode || !/^\d{6}$/.test(String(twoFactorCode)) || !challenge || !checkChallenge(String(challenge), String(twoFactorCode), coordinatorId, String(action))) {
+      await logAuditAction('DANGER_2FA_FAILED', coordinatorId, false, String(action))
       return NextResponse.json(
         { error: 'Código 2FA inválido' },
         { status: 400 }
@@ -309,7 +364,7 @@ export async function POST(request: NextRequest) {
           // Continua mesmo se o email falhar
         } else {
           console.log('✅✅✅ EMAIL DE BACKUP ENVIADO COM SUCESSO!')
-          console.log('📧 Email enviado para: souzaestevam925@gmail.com')
+          console.log('📧 Backup enviado por e-mail')
         }
 
         // Deletar dados de atendimentos
@@ -344,7 +399,7 @@ export async function POST(request: NextRequest) {
           }
 
           const successMessage = emailResult.success 
-            ? `✅ Dados apagados com sucesso! ${totalDeleted} registros removidos.\n\n📧 Email de backup enviado para ${coordinatorEmail || 'souzaestevam925@gmail.com'}\n💾 Backup automático criado.`
+            ? `✅ Dados apagados com sucesso! ${totalDeleted} registros removidos.\n\n📧 Email de backup enviado para ${coordinatorEmail || 'o e-mail do coordenador'}\n💾 Backup automático criado.`
             : `✅ Dados apagados com sucesso! ${totalDeleted} registros removidos.\n\n⚠️ Email não enviado: ${emailResult.message}\n💾 Backup automático criado.`
 
           await logAuditAction('DANGER_DELETE_SUCCESS', coordinatorId, true, `Dados removidos (${totalDeleted} registros). Email: ${emailResult.success ? 'Enviado' : 'Falhou'}`)

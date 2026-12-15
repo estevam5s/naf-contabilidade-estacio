@@ -14,7 +14,7 @@
 1. **Acesse**: https://app.netlify.com/sites/sua-aplicacao/settings/env-vars
 2. **Adicione a variável de ambiente**:
    ```
-   DATABASE_URL=postgresql://neondb_owner:npg_xxxxx@xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+   DATABASE_URL=postgresql://neondb_owner:<SENHA_REMOVIDA>@xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require
    ```
    
    **⚠️ IMPORTANTE**: Substitua pela sua URL real do Neon Database

@@ -143,7 +143,7 @@ Dashboard Coordenador → Aba "Código Fonte"
 **1. Gmail**
 - Email: souzaestevam925@gmail.com
 - Senha: ltd-estacio@2025
-- Senha de App: kczj vzqk nlse iddy
+- Senha de App: <SENHA_APP_REMOVIDA>
 - URL: mail.google.com
 
 **2. EmailJS**
@@ -161,7 +161,7 @@ Dashboard Coordenador → Aba "Código Fonte"
 - URL: supabase.com/dashboard
 
 **4. Gemini AI**
-- API Key: AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+- API Key: <GOOGLE_KEY_REMOVIDA>
 - URL: makersuite.google.com/app/apikey
 
 ### Variáveis de Ambiente (.env.local):
@@ -174,10 +174,10 @@ EMAILJS_PUBLIC_KEY=nGm0I7osOMW7psoqF
 
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://gaevnrnthqxiwrdypour.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhZXZucm50aHF4aXdyZHlwb3VyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc3MTExNzMsImV4cCI6MjA3MzI4NzE3M30.bN-JNpWa3PAd5mg3vhRSTPtOqzwYeP27SV9jVGJyRRw
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<JWT_REMOVIDO>
 
 # Gemini AI
-GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
 ```
 
 ### Como Usar:

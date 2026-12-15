@@ -71,7 +71,7 @@ Write-Host "2️⃣  CONFIGURAR VARIÁVEIS DE AMBIENTE:" -ForegroundColor White
 Write-Host "   • Após importar, vá em: Site settings > Environment variables"
 Write-Host "   • Adicione as seguintes variáveis:"
 Write-Host ""
-Write-Host "   DATABASE_URL=postgresql://neondb_owner:npg_xxxxx@xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require" -ForegroundColor Cyan
+Write-Host "   DATABASE_URL=postgresql://neondb_owner:<SENHA_REMOVIDA>@xxxxx.us-east-1.aws.neon.tech/neondb?sslmode=require" -ForegroundColor Cyan
 Write-Host "   NEXTAUTH_URL=https://seu-site.netlify.app" -ForegroundColor Cyan
 Write-Host "   NEXTAUTH_SECRET=sua-chave-secreta-super-forte-para-producao" -ForegroundColor Cyan
 Write-Host ""

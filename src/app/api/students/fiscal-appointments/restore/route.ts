@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import jwt from 'jsonwebtoken'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
 
 /**
  * POST /api/students/fiscal-appointments/restore
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     let decoded: any
 
     try {
-      decoded = jwt.verify(token, JWT_SECRET)
+      decoded = jwt.verify(token, getAuthSecret())
     } catch {
       return NextResponse.json({ error: 'Token inválido' }, { status: 401 })
     }
@@ -141,7 +141,7 @@ export async function DELETE(request: NextRequest) {
     let decoded: any
 
     try {
-      decoded = jwt.verify(token, JWT_SECRET)
+      decoded = jwt.verify(token, getAuthSecret())
     } catch {
       return NextResponse.json({ error: 'Token inválido' }, { status: 401 })
     }

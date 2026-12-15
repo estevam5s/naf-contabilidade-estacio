@@ -34,7 +34,7 @@ Quando o estudante confirma e inicia um atendimento fiscal, um **pop-up modal** 
 
 **Opção B - Via Script** (requer psql instalado):
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres:[sua-senha]@[host]:5432/postgres'
+export SUPABASE_DB_URL='postgresql://postgres:<SENHA_REMOVIDA>@[host]:5432/postgres'
 ./scripts/apply-attendance-fields-migration.sh
 ```
 

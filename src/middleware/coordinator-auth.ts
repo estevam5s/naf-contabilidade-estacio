@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { supabase } from '@/lib/supabase'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 export interface CoordinatorAuthData {
   userId: string
@@ -12,7 +13,7 @@ export async function verifyCoordinatorToken(token: string): Promise<Coordinator
     // Verificar se o token é válido
     const decoded = jwt.verify(
       token,
-      process.env.NEXTAUTH_SECRET || 'your-secret-key'
+      getAuthSecret()
     ) as unknown
 
     if (!decoded.userId || decoded.role !== 'coordinator') {

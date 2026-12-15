@@ -86,7 +86,7 @@ git remote -v  # verificar se está correto
 git push -f origin main  # forçar push se necessário
 ```
 
-**💡 Dica**: O Netlify fará deploy automático a cada push para main!
+**💡 Dica**: O Netlify fará deploy automático a <SENHA_APP_REMOVIDA>!
 
 ---
 

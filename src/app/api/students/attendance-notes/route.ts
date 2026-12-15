@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import jwt from 'jsonwebtoken'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production'
 
 interface JWTPayload {
   studentId: string
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     let decoded: JWTPayload
 
     try {
-      decoded = jwt.verify(token, JWT_SECRET) as JWTPayload
+      decoded = jwt.verify(token, getAuthSecret()) as JWTPayload
     } catch (error) {
       return NextResponse.json(
         { error: 'Token inválido' },
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
     let decoded: JWTPayload
 
     try {
-      decoded = jwt.verify(token, JWT_SECRET) as JWTPayload
+      decoded = jwt.verify(token, getAuthSecret()) as JWTPayload
     } catch (error) {
       return NextResponse.json(
         { error: 'Token inválido' },
@@ -196,7 +196,7 @@ export async function PUT(request: NextRequest) {
     let decoded: JWTPayload
 
     try {
-      decoded = jwt.verify(token, JWT_SECRET) as JWTPayload
+      decoded = jwt.verify(token, getAuthSecret()) as JWTPayload
     } catch (error) {
       return NextResponse.json(
         { error: 'Token inválido' },

@@ -6,13 +6,13 @@ import path from 'path'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
 // Configuração do Nodemailer com credenciais corretas
 // Nota: A senha de app do Gmail pode ter espaços
-const emailUser = process.env.EMAIL_USER || 'souzaestevam925@gmail.com'
-const emailPassword = (process.env.EMAIL_APP_PASSWORD || process.env.EMAIL_PASSWORD || 'kcvzqknlseiddy').replace(/\s/g, '') // Remove espaços
+const emailUser = process.env.EMAIL_USER || ''
+const emailPassword = (process.env.EMAIL_PASS || process.env.EMAIL_APP_PASSWORD || process.env.EMAIL_PASSWORD || '').replace(/\s/g, '') // Remove espaços
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   console.log('🚀 API /api/backup/send-email CHAMADA!')
   console.log('🚀 Environment vars:', {
     hasEmailUser: !!process.env.EMAIL_USER,
-    emailUser: process.env.EMAIL_USER || 'souzaestevam925@gmail.com',
+    emailUser: process.env.EMAIL_USER || '',
     hasEmailAppPassword: !!process.env.EMAIL_APP_PASSWORD,
     hasEmailPass: !!process.env.EMAIL_PASS,
     hasSupabaseUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -250,7 +250,7 @@ export async function POST(request: NextRequest) {
     const mailOptions = {
       from: {
         name: 'NAF Contabilidade - Sistema de Backup',
-        address: process.env.EMAIL_USER || 'souzaestevam925@gmail.com'
+        address: process.env.EMAIL_USER || ''
       },
       to: coordinatorEmail,
       subject: `🛡️ Backup NAF - ${backupDate} às ${backupTime}`,

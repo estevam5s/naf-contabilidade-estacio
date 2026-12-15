@@ -1,23 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
 import * as XLSX from 'xlsx'
+import { getAuthSecret } from '@/lib/auth-secret'
 
 export const dynamic = 'force-dynamic'
 
 async function verifyStudentToken(token: string): Promise<unknown> {
   try {
-    // Para testes, aceitar um token específico
-    if (token === 'test-token-123') {
-      return {
-        studentId: 'test-student-123',
-        email: 'student@test.com',
-        role: 'student'
-      }
-    }
 
     const decoded = jwt.verify(
       token,
-      process.env.NEXTAUTH_SECRET || 'your-secret-key'
+      getAuthSecret()
     ) as unknown
 
     if (!decoded.studentId || decoded.role !== 'student') {

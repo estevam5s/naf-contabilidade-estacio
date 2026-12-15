@@ -1,7 +1,7 @@
 // Setup das tabelas de chat no Supabase com credenciais corretas
 async function setupSupabaseChat() {
   const SUPABASE_URL = 'https://gaevnrnthqxiwrdypour.supabase.co';
-  const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhZXZucm50aHF4aXdyZHlwb3VyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc3MTExNzMsImV4cCI6MjA3MzI4NzE3M30.bN-JNpWa3PAd5mg3vhRSTPtOqzwYeP27SV9jVGJyRRw';
+  const ANON_KEY = '<JWT_REMOVIDO>';
 
   console.log('🔧 Configurando chat no Supabase...');
 

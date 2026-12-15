@@ -6,15 +6,15 @@ O assistente de IA no painel do estudante está retornando o erro:
 
 ```
 ❌ Não consegui falar com a IA agora. 
-Mensagem técnica: { "error": { "code": 403, "message": "Permission denied: Consumer 'api_key:AIzaSyCVj-ZD1n1TX6fGyK6se4kQz5Ykyv-wmA0' has been suspended.", "status": "PERMISSION_DENIED"
+Mensagem técnica: { "error": { "code": 403, "message": "Permission denied: Consumer 'api_key:<GOOGLE_KEY_REMOVIDA>' has been suspended.", "status": "PERMISSION_DENIED"
 ```
 
 **Causa:** A chave da API do Google Gemini configurada no Vercel foi suspensa ou é inválida.
 
 ## 🔍 Análise
 
-1. **Chave Suspensa (Vercel)**: `AIzaSyCVj-ZD1n1TX6fGyK6se4kQz5Ykyv-wmA0`
-2. **Chave Válida (AccountsManager)**: `AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI`
+1. **Chave Suspensa (Vercel)**: `<GOOGLE_KEY_REMOVIDA>`
+2. **Chave Válida (AccountsManager)**: `<GOOGLE_KEY_REMOVIDA>`
 
 A chave configurada nas variáveis de ambiente do Vercel está diferente da chave documentada no código.
 
@@ -26,7 +26,7 @@ A chave configurada nas variáveis de ambiente do Vercel está diferente da chav
 2. Selecione o projeto `naf-contabilidade-estacio`
 3. Vá em **Settings** → **Environment Variables**
 4. Localize a variável `GEMINI_API_KEY` ou `NEXT_PUBLIC_GEMINI_API_KEY`
-5. **Atualize o valor para**: `AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI`
+5. **Atualize o valor para**: `<GOOGLE_KEY_REMOVIDA>`
 6. Salve as alterações
 
 ### Passo 2: Fazer Redeploy
@@ -53,7 +53,7 @@ Se você trabalha localmente, crie ou atualize o arquivo `.env.local` na raiz do
 
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://dbcpskwkwdjjqutyvdvd.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRiY3Bza3drd2RqanF1dHl2ZHZkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzMwNzA1OTcsImV4cCI6MjA0ODY0NjU5N30.DHlxIwEQ3cMxd-C_KTJZOJFmC5Z9xJc8KqBX9H6D0m0
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<JWT_REMOVIDO>
 
 # EmailJS
 EMAILJS_SERVICE_ID=service_xehr3ta
@@ -61,8 +61,8 @@ EMAILJS_TEMPLATE_ID=template_d2rfx39
 EMAILJS_PUBLIC_KEY=nGm0I7osOMW7psoqF
 
 # Google Gemini AI
-GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
-NEXT_PUBLIC_GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
+NEXT_PUBLIC_GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
 
 # Application
 NEXT_PUBLIC_APP_URL=http://localhost:4000
@@ -70,7 +70,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:4000
 
 ## 🔐 Alternativa: Gerar Nova Chave do Gemini
 
-Se a chave `AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI` também não funcionar, você pode gerar uma nova:
+Se a chave `<GOOGLE_KEY_REMOVIDA>` também não funcionar, você pode gerar uma nova:
 
 ### Como Gerar Nova Chave do Google Gemini:
 
@@ -131,8 +131,8 @@ Se atingir esses limites, você verá erros 429 (Rate Limit).
 Configure TODAS estas variáveis no Vercel (Settings → Environment Variables):
 
 ```env
-GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
-NEXT_PUBLIC_GEMINI_API_KEY=AIzaSyCF3MiKx5kpgPC6LVRRRkKfJTm6nWnq4YI
+GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
+NEXT_PUBLIC_GEMINI_API_KEY=<GOOGLE_KEY_REMOVIDA>
 ```
 
 ## 📝 Checklist de Correção

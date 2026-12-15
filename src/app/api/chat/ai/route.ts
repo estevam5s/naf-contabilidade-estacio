@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const GEMINI_API_KEY =
   process.env.GEMINI_API_KEY ||
-  process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
   process.env.GOOGLE_API_KEY ||
-  process.env.NEXT_PUBLIC_GOOGLE_API_KEY ||
   process.env.GOOGLE_GEMINI_API_KEY ||
   ''
 

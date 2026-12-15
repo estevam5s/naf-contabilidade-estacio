@@ -3,7 +3,6 @@ import { mockSupabaseAdmin } from './mock-supabase'
 
 // Configuração do Supabase
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 // Usar Supabase real se credenciais estiverem configuradas, senão usar mock
@@ -14,17 +13,18 @@ if (process.env.NODE_ENV === 'development') {
   console.log('🔧 Supabase config:', {
     hasUrl: !!supabaseUrl,
     urlPrefix: supabaseUrl ? supabaseUrl.substring(0, 30) + '...' : 'N/A',
-    hasAnonKey: !!supabaseAnonKey,
     hasServiceKey: !!supabaseServiceKey,
     useMock: USE_MOCK,
     environment: process.env.NODE_ENV
   })
 }
 
-// Criar clientes Supabase
-const safeSupabaseClient = USE_MOCK
-  ? mockSupabaseAdmin
-  : createClient(supabaseUrl, supabaseAnonKey || supabaseServiceKey)
+// Este módulo é exclusivo do servidor (rotas de API e Server Components).
+// Com RLS ligado em todas as tabelas, só a chave secreta acessa os dados;
+// o navegador nunca importa este arquivo.
+if (typeof window !== 'undefined') {
+  throw new Error('@/lib/supabase é server-only: use as rotas /api no cliente.')
+}
 
 const safeSupabaseAdmin = USE_MOCK
   ? mockSupabaseAdmin
@@ -35,7 +35,7 @@ const safeSupabaseAdmin = USE_MOCK
       }
     })
 
-export const supabase = safeSupabaseClient
+export const supabase = safeSupabaseAdmin
 export const supabaseAdmin = safeSupabaseAdmin
 
 export interface CoordinatorUser {

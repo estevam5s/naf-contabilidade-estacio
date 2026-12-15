@@ -154,7 +154,7 @@ Componente de seleção de data/hora estilo mobile:
 **Recursos**:
 - 📅 **Grade de Calendário**: Visualização mensal interativa
 - ⌨️ **Input Manual**: Digite data no formato dd/mm/aaaa
-- 🕐 **Grade de Horários**: Botões para cada time slot disponível
+- 🕐 **Grade de Horários**: Botões <SENHA_APP_REMOVIDA> disponível
 - 📍 **Seleção de Formato**: Presencial vs Online (ícones)
 - 📋 **Resumo**: Card com seleção completa antes de confirmar
 - 🎨 **Design Moderno**: Inspirado em apps mobile, limpo e intuitivo

@@ -53,7 +53,7 @@ Componente padrão não foi projetado para UX otimizada de agendamento.
 **Recursos**:
 - ✅ **Grade de Calendário Ampla**: Dias maiores e mais fáceis de clicar
 - ✅ **Input Manual**: Permite digitar data no formato dd/mm/aaaa
-- ✅ **Grade de Horários Visual**: Botões grandes para cada time slot
+- ✅ **Grade de Horários Visual**: Botões grandes <SENHA_APP_REMOVIDA>
 - ✅ **Indicadores de Disponibilidade**: 
   - Verde/Azul: Disponível
   - Cinza: Indisponível ou passado

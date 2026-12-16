@@ -331,7 +331,7 @@ export default function SchedulePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+            <CardTitle className="flex items-center gap-2">
               <Calendar className="h-5 w-5" />
               Solicitação de Agendamento
             </CardTitle>

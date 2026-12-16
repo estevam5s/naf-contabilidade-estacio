@@ -58,7 +58,7 @@ const MENUS: Record<MenuKey, { label: string; icon: ComponentType<{ className?: 
     align: 'right',
     items: [
       { href: '/student-login-simple', label: 'Portal do Estudante', description: 'Atendimentos, treinamentos e desempenho', icon: GraduationCap, badge: 'Estudante' },
-      { href: '/coordinator-login', label: 'Painel da Coordenação', description: 'Fila, indicadores e relatórios', icon: BarChart3, badge: 'Coordenação' },
+      { href: '/coordinator-dashboard', label: 'Painel da Coordenação', description: 'Fila, indicadores e relatórios', icon: BarChart3, badge: 'Coordenação' },
       { href: '/student-register', label: 'Criar conta de estudante', description: 'Cadastro no portal', icon: UserPlus },
     ],
   },
@@ -233,7 +233,7 @@ const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
                               <span className="block text-xs text-slate-500 dark:text-slate-400">{item.description}</span>
                             </span>
                             {item.badge && (
-                              <span className="flex-none rounded-full border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                              <span className="flex-none rounded-full border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                                 {item.badge}
                               </span>
                             )}
@@ -298,7 +298,7 @@ const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
                 >
                   <item.icon className="h-5 w-5 flex-none" />
                   <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.badge && <span className="rounded-full border border-slate-200 px-2 py-0.5 text-[11px] dark:border-slate-700">{item.badge}</span>}
+                  {item.badge && <span className="rounded-full border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px]">{item.badge}</span>}
                 </Link>
               ))}
             </div>

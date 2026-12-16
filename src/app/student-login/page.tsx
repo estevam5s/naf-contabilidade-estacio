@@ -89,17 +89,17 @@ export default function StudentLogin() {
         </div>
 
         <Card className="shadow-2xl border-0 dark:bg-gray-900 dark:border-gray-800">
-          <CardHeader className="space-y-4 pb-6 dark:bg-gray-900 dark:border-gray-800">
+          <CardHeader className="space-y-4 pb-6">
             <div className="flex justify-center">
               <div className="w-16 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-full flex items-center justify-center">
                 <GraduationCap className="h-8 w-8 text-white" />
               </div>
             </div>
             <div className="text-center">
-              <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white dark:bg-gray-900 dark:border-gray-800">
+              <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white">
                 Portal do Estudante
               </CardTitle>
-              <CardDescription className="text-gray-600 dark:text-gray-400 mt-2 dark:bg-gray-900 dark:border-gray-800">
+              <CardDescription className="text-gray-600 dark:text-gray-400 mt-2">
                 Acesse seu portal NAF para gerenciar atendimentos e treinamentos
               </CardDescription>
             </div>

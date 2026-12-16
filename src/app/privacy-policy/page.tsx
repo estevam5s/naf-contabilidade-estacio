@@ -123,7 +123,7 @@ export default function PrivacyPolicy() {
             {/* Dados Coletados */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Database className="h-6 w-6 mr-3 text-blue-600 dark:text-blue-400" />
                   Dados que Coletamos
                 </CardTitle>
@@ -148,7 +148,7 @@ export default function PrivacyPolicy() {
             {/* Finalidade */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <UserCheck className="h-6 w-6 mr-3 text-green-600" />
                   Finalidade do Tratamento
                 </CardTitle>
@@ -201,7 +201,7 @@ export default function PrivacyPolicy() {
             {/* Seus Direitos */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Shield className="h-6 w-6 mr-3 text-purple-600" />
                   Seus Direitos (LGPD)
                 </CardTitle>
@@ -226,7 +226,7 @@ export default function PrivacyPolicy() {
             {/* Segurança */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Lock className="h-6 w-6 mr-3 text-red-600" />
                   Medidas de Segurança
                 </CardTitle>
@@ -257,7 +257,7 @@ export default function PrivacyPolicy() {
             {/* Retenção de Dados */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Calendar className="h-6 w-6 mr-3 text-orange-600" />
                   Retenção de Dados
                 </CardTitle>
@@ -295,7 +295,7 @@ export default function PrivacyPolicy() {
             {/* Contato DPO */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center text-lg dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center text-lg">
                   <Mail className="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" />
                   Encarregado de Dados
                 </CardTitle>
@@ -325,7 +325,7 @@ export default function PrivacyPolicy() {
             {/* Links Relacionados */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">Documentos Relacionados</CardTitle>
+                <CardTitle className="text-lg">Documentos Relacionados</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -356,7 +356,7 @@ export default function PrivacyPolicy() {
             {/* Conformidade */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">Conformidade Legal</CardTitle>
+                <CardTitle className="text-lg">Conformidade Legal</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">

@@ -13,11 +13,13 @@ import Link from 'next/link'
 import MainNavigation from '@/components/MainNavigation'
 import Footer from '@/components/Footer'
 import { loadTurnstile, ensureHuman, TURNSTILE_SITE_KEY } from '@/lib/turnstile-client'
+import CoordinatorMfaStep, { type MfaMethods } from '@/components/auth/CoordinatorMfaStep'
 
 export default function CoordinatorLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [mfa, setMfa] = useState<{ token: string; methods: MfaMethods } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
@@ -45,7 +47,11 @@ export default function CoordinatorLogin() {
 
       const data = await response.json()
 
-      if (response.ok) {
+      if (response.ok && data.mfaRequired) {
+        // senha certa, falta o segundo fator
+        setPassword('')
+        setMfa({ token: data.mfaToken, methods: data.methods })
+      } else if (response.ok) {
         // A sessão fica no cookie HttpOnly definido pelo servidor; nada sensível no localStorage
         localStorage.removeItem('coordinator_token')
         window.location.replace(safeNext())
@@ -109,6 +115,14 @@ export default function CoordinatorLogin() {
                   </Alert>
                 )}
 
+                {mfa ? (
+                  <CoordinatorMfaStep
+                    mfaToken={mfa.token}
+                    methods={mfa.methods}
+                    onSuccess={() => { localStorage.removeItem('coordinator_token'); window.location.replace(safeNext()) }}
+                    onCancel={() => { setMfa(null); setError('') }}
+                  />
+                ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -179,6 +193,7 @@ export default function CoordinatorLogin() {
                 )}
               </Button>
             </form>
+                )}
 
                 <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
                   <div className="grid gap-2 text-xs text-slate-500 dark:text-slate-400">

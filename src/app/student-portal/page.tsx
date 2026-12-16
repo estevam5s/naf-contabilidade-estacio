@@ -774,7 +774,7 @@ export default function StudentPortal() {
               <div className="lg:col-span-1 space-y-4 overflow-auto">
                 <Card className="border-emerald-100 shadow-sm dark:bg-gray-900 dark:border-gray-800">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Bot className="h-5 w-5 text-emerald-600" />
                       Assistente Contábil
                     </CardTitle>
@@ -808,7 +808,7 @@ export default function StudentPortal() {
                 </Card>
                 <Card className="border-emerald-100 shadow-sm dark:bg-gray-900 dark:border-gray-800">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Sparkles className="h-5 w-5 text-amber-600" />
                       Sugestões Rápidas
                     </CardTitle>
@@ -907,7 +907,7 @@ export default function StudentPortal() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     Status dos Atendimentos
                   </CardTitle>
@@ -939,7 +939,7 @@ export default function StudentPortal() {
             {dashboardData.recentEvaluations && dashboardData.recentEvaluations.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <Award className="h-5 w-5 text-emerald-600" />
                     Avaliações Recentes
                   </CardTitle>
@@ -1081,7 +1081,7 @@ export default function StudentPortal() {
             {/* Links de Formulários NAF */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center gap-2">
                   <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   Formulários de Avaliação
                 </CardTitle>
@@ -1179,7 +1179,7 @@ export default function StudentPortal() {
                 {/* Indicadores de Crescimento */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <TrendingUp className="h-5 w-5 text-green-600" />
                       Indicadores de Crescimento
                     </CardTitle>
@@ -1216,7 +1216,7 @@ export default function StudentPortal() {
                   {/* Estatísticas por Categoria de Cliente */}
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                      <CardTitle className="flex items-center gap-2">
                         <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                         Atendimentos por Categoria
                       </CardTitle>
@@ -1238,7 +1238,7 @@ export default function StudentPortal() {
                   {/* Estatísticas por Tipo de Serviço */}
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                      <CardTitle className="flex items-center gap-2">
                         <BarChart3 className="h-5 w-5 text-green-600" />
                         Performance por Serviço
                       </CardTitle>
@@ -1262,7 +1262,7 @@ export default function StudentPortal() {
                 {analyticsData.competencyStats && Object.keys(analyticsData.competencyStats).length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                      <CardTitle className="flex items-center gap-2">
                         <Award className="h-5 w-5 text-purple-600" />
                         Análise de Competências
                       </CardTitle>
@@ -1295,7 +1295,7 @@ export default function StudentPortal() {
                 {analyticsData.monthlyPerformance && Object.keys(analyticsData.monthlyPerformance).length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                      <CardTitle className="flex items-center gap-2">
                         <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                         Performance Mensal
                       </CardTitle>
@@ -1386,7 +1386,7 @@ export default function StudentPortal() {
                 {/* Informações Pessoais */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <User className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       Informações Pessoais
                     </CardTitle>
@@ -1488,7 +1488,7 @@ export default function StudentPortal() {
                 {/* Informações Acadêmicas */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <GraduationCap className="h-5 w-5 text-purple-600" />
                       Informações Acadêmicas
                     </CardTitle>
@@ -1552,7 +1552,7 @@ export default function StudentPortal() {
                 {/* Especializações */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <BookOpen className="h-5 w-5 text-green-600" />
                       Especializações
                     </CardTitle>
@@ -1590,7 +1590,7 @@ export default function StudentPortal() {
                 {/* Estatísticas do Perfil */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Target className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       Estatísticas do Perfil
                     </CardTitle>
@@ -1639,7 +1639,7 @@ export default function StudentPortal() {
                 {/* Horários de Disponibilidade */}
                 <Card className="lg:col-span-2 dark:bg-gray-900 dark:border-gray-800">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Clock className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       Horários de Disponibilidade
                     </CardTitle>
@@ -1760,7 +1760,7 @@ export default function StudentPortal() {
           <TabsContent value="chat" className="mt-6 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center gap-2">
                   <MessageCircle className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                   Chat do Estudante
                 </CardTitle>
@@ -1786,7 +1786,7 @@ export default function StudentPortal() {
               <div className="lg:col-span-1 space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Bot className="h-5 w-5 text-emerald-600" />
                       Assistente Contábil
                     </CardTitle>
@@ -1828,7 +1828,7 @@ export default function StudentPortal() {
 
                 <Card className="border-emerald-100 shadow-sm dark:bg-gray-900 dark:border-gray-800">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                    <CardTitle className="flex items-center gap-2">
                       <Sparkles className="h-5 w-5 text-amber-600" />
                       Sugestões Rápidas
                     </CardTitle>
@@ -1898,7 +1898,7 @@ export default function StudentPortal() {
                 <Card className="h-[70vh] flex flex-col shadow-lg border-emerald-100 dark:bg-gray-900 dark:border-gray-800">
                   <CardHeader>
                     <div className="flex items-center justify-between gap-3">
-                      <CardTitle className="flex items-center gap-3 dark:bg-gray-900 dark:border-gray-800">
+                      <CardTitle className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 flex items-center justify-center">
                           <Bot className="h-4 w-4 text-white" />
                         </div>

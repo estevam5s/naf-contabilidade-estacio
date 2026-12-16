@@ -6,6 +6,7 @@ const supabase = supabaseClient as any
 import { readCoordinator } from '@/lib/coordinator-guard'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 
 /**
  * Visão geral do painel do coordenador: tudo calculado a partir das tabelas

@@ -32,7 +32,9 @@ const safeSupabaseAdmin = USE_MOCK
       auth: {
         autoRefreshToken: false,
         persistSession: false
-      }
+      },
+      // Sem isto, o Next guarda em cache as leituras feitas em rotas GET e devolve dado velho
+      global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: 'no-store' }) }
     })
 
 export const supabase = safeSupabaseAdmin

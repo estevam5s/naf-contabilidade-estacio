@@ -151,8 +151,8 @@ export default function NAFEligibilityPage() {
                       <group.icon className="h-6 w-6" />
                     </div>
                     <div>
-                      <CardTitle className="text-xl dark:bg-gray-900 dark:border-gray-800">{group.title}</CardTitle>
-                      <CardDescription className="mt-2 dark:bg-gray-900 dark:border-gray-800">{group.description}</CardDescription>
+                      <CardTitle className="text-xl">{group.title}</CardTitle>
+                      <CardDescription className="mt-2">{group.description}</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
@@ -181,7 +181,7 @@ export default function NAFEligibilityPage() {
             {requiredDocuments.map((docGroup, index) => (
               <Card key={index}>
                 <CardHeader>
-                  <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">{docGroup.category}</CardTitle>
+                  <CardTitle className="text-lg">{docGroup.category}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-3">
@@ -213,7 +213,7 @@ export default function NAFEligibilityPage() {
                   <div className="text-2xl font-bold text-gray-400 mb-2">
                     {step.step.toString().padStart(2, '0')}
                   </div>
-                  <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">{step.title}</CardTitle>
+                  <CardTitle className="text-lg">{step.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{step.description}</p>
@@ -227,7 +227,7 @@ export default function NAFEligibilityPage() {
         <section className="mb-16">
           <Card className="border-orange-200 bg-orange-50 dark:bg-gray-900 dark:border-gray-800">
             <CardHeader>
-              <CardTitle className="flex items-center space-x-2 text-orange-800 dark:bg-gray-900 dark:border-gray-800">
+              <CardTitle className="flex items-center space-x-2 text-orange-800">
                 <AlertCircle className="h-5 w-5" />
                 <span>Informações Importantes</span>
               </CardTitle>

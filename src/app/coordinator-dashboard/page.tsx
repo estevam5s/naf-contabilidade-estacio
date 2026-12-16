@@ -71,6 +71,7 @@ import PasswordChangeForm from '@/components/PasswordChangeForm'
 import SchedulingAvailabilityManager from '@/components/admin/SchedulingAvailabilityManager'
 import CoordinatorNotes from '@/components/coordinator/CoordinatorNotes'
 import SourceCodeManager from '@/components/coordinator/SourceCodeManager'
+import SecurityCenter from '@/components/coordinator/SecurityCenter'
 // import { HistoryDashboard } from '@/components/coordinator/HistoryDashboard'
 
 interface ServiceMetrics {
@@ -226,6 +227,14 @@ interface User {
   id: string
   name?: string
   email?: string
+}
+
+/** "PESSOA_FISICA" -> "Pessoa física" */
+const CATEGORY_LABEL: Record<string, string> = { pessoa_fisica: 'Pessoa física', pessoa_juridica: 'Pessoa jurídica', mei: 'MEI', rural: 'Produtor rural', osc: 'Organização social', outros: 'Outros' }
+function prettyCategory(c?: string | null) {
+  if (!c) return ''
+  const k = String(c).trim().toLowerCase()
+  return CATEGORY_LABEL[k] || k.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())
 }
 
 export default function CoordinatorDashboard() {
@@ -1345,7 +1354,7 @@ export default function CoordinatorDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5 text-green-600" />
                     Performance dos Serviços
                   </CardTitle>
@@ -1369,7 +1378,7 @@ export default function CoordinatorDashboard() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <PieChart className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     Taxa de Conclusão
                   </CardTitle>
@@ -1405,125 +1414,98 @@ export default function CoordinatorDashboard() {
 
             {/* Detailed Service Performance */}
             <Card>
-              <CardHeader>
-                <CardTitle>Análise Detalhada dos Serviços</CardTitle>
-                <CardDescription>
-                  Métricas completas e indicadores de performance
-                </CardDescription>
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+                <div>
+                  <CardTitle>Análise detalhada dos serviços</CardTitle>
+                  <CardDescription>Pedidos por serviço, situação e satisfação dos clientes</CardDescription>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!dashboardData.services.length}
+                  onClick={() => {
+                    const head = ['Serviço', 'Categoria', 'Pedidos', 'Concluídos', 'Em aberto', 'Taxa de conclusão (%)', 'Satisfação']
+                    const rows = dashboardData.services.map((sv) => [
+                      sv.service_name,
+                      prettyCategory(sv.service_category),
+                      sv.requests_count,
+                      sv.completed_count,
+                      sv.pending_count,
+                      sv.requests_count ? ((sv.completed_count / sv.requests_count) * 100).toFixed(1).replace('.', ',') : '0',
+                      sv.satisfaction_rating ? sv.satisfaction_rating.toFixed(1).replace('.', ',') : '',
+                    ])
+                    const csv = [head, ...rows].map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')
+                    const a = document.createElement('a')
+                    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+                    a.download = `naf-servicos-${new Date().toISOString().slice(0, 10)}.csv`
+                    a.click()
+                    URL.revokeObjectURL(a.href)
+                  }}
+                >
+                  <Download className="mr-1.5 h-4 w-4" />
+                  Exportar CSV
+                </Button>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
-                  {dashboardData.services.map((service, index) => (
-                    <div key={index} className="border rounded-lg p-6 hover:shadow-md transition-shadow bg-gradient-to-r from-white to-gray-50">
-                      <div className="flex justify-between items-start mb-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
-                              #{index + 1}
-                            </div>
-                            <div>
-                              <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">{service.service_name}</h3>
-                              <div className="flex items-center gap-2 mt-1">
-                                {service.is_featured && (
-                                  <Badge className="bg-yellow-100 text-yellow-800 text-xs">
-                                    ⭐ Destaque
-                                  </Badge>
+                {dashboardData.services.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Nenhum pedido de serviço registrado ainda.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                          <th className="py-2 pr-3 font-medium">Serviço</th>
+                          <th className="px-3 py-2 text-right font-medium">Pedidos</th>
+                          <th className="px-3 py-2 text-right font-medium">Concluídos</th>
+                          <th className="px-3 py-2 text-right font-medium">Em aberto</th>
+                          <th className="px-3 py-2 font-medium">Conclusão</th>
+                          <th className="py-2 pl-3 text-right font-medium">Satisfação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dashboardData.services.map((service, index) => {
+                          const rate = service.requests_count > 0 ? (service.completed_count / service.requests_count) * 100 : 0
+                          return (
+                            <tr key={index} className="border-b last:border-0">
+                              <td className="py-3 pr-3">
+                                <div className="flex items-center gap-3">
+                                  <span className="grid h-7 w-7 flex-none place-items-center rounded-md bg-muted text-xs font-semibold tabular-nums">{index + 1}</span>
+                                  <div className="min-w-0">
+                                    <p className="font-medium leading-tight">{service.service_name}</p>
+                                    {service.service_category && (
+                                      <p className="text-xs text-muted-foreground">{prettyCategory(service.service_category)}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-3 py-3 text-right tabular-nums">{service.requests_count}</td>
+                              <td className="px-3 py-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">{service.completed_count}</td>
+                              <td className="px-3 py-3 text-right tabular-nums text-amber-600 dark:text-amber-400">{service.pending_count}</td>
+                              <td className="px-3 py-3">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${rate}%` }} />
+                                  </div>
+                                  <span className="tabular-nums text-xs text-muted-foreground">{rate.toFixed(0)}%</span>
+                                </div>
+                              </td>
+                              <td className="py-3 pl-3 text-right">
+                                {service.satisfaction_rating > 0 ? (
+                                  <span className="inline-flex items-center gap-1 tabular-nums">
+                                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                                    {service.satisfaction_rating.toFixed(1).replace('.', ',')}
+                                  </span>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">sem avaliação</span>
                                 )}
-                                {service.service_difficulty && (
-                                  <Badge variant="outline" className="text-xs">
-                                    {service.service_difficulty}
-                                  </Badge>
-                                )}
-                                {service.service_category && (
-                                  <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 dark:text-blue-300">
-                                    {service.service_category}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                          {service.service_description && (
-                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-3 bg-gray-50 dark:bg-gray-900 p-3 rounded-lg">
-                              {service.service_description.length > 150
-                                ? `${service.service_description.substring(0, 150)}...`
-                                : service.service_description}
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-center">
-                          <div className="flex items-center justify-center space-x-1 mb-1">
-                            <Star className="h-4 w-4 text-yellow-500" />
-                            <span className="text-lg font-bold text-yellow-600">{service.satisfaction_rating.toFixed(1)}</span>
-                          </div>
-                          <p className="text-xs text-gray-500">Satisfação</p>
-                        </div>
-                      </div>
-
-                      {/* Professional Metrics Grid */}
-                      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
-                        <div className="text-center p-3 bg-blue-50 rounded-lg">
-                          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{service.requests_count}</p>
-                          <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Solicitações</p>
-                        </div>
-                        <div className="text-center p-3 bg-green-50 rounded-lg">
-                          <p className="text-2xl font-bold text-green-600">{service.completed_count}</p>
-                          <p className="text-xs text-green-600 font-medium">Concluídos</p>
-                        </div>
-                        <div className="text-center p-3 bg-orange-50 rounded-lg">
-                          <p className="text-2xl font-bold text-orange-600">{service.pending_count}</p>
-                          <p className="text-xs text-orange-600 font-medium">Pendentes</p>
-                        </div>
-                        <div className="text-center p-3 bg-purple-50 rounded-lg">
-                          <p className="text-2xl font-bold text-purple-600">{service.avg_duration_minutes}</p>
-                          <p className="text-xs text-purple-600 font-medium">Min/Atend.</p>
-                        </div>
-                        {service.views_count !== undefined && (
-                          <div className="text-center p-3 bg-indigo-50 rounded-lg">
-                            <p className="text-2xl font-bold text-indigo-600">{service.views_count}</p>
-                            <p className="text-xs text-indigo-600 font-medium">Visualizações</p>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Progress Visualization */}
-                      <div className="mb-4">
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Taxa de Conclusão</span>
-                          <span className="text-sm font-bold text-green-600">
-                            {service.requests_count > 0 ? ((service.completed_count / service.requests_count) * 100).toFixed(1) : '0.0'}%
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-3">
-                          <div
-                            className="bg-gradient-to-r from-green-500 to-emerald-600 h-3 rounded-full transition-all duration-500"
-                            style={{ width: `${service.requests_count > 0 ? (service.completed_count / service.requests_count) * 100 : 0}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex justify-between items-center pt-3 border-t">
-                        <div className="flex space-x-2">
-                          <Button size="sm" variant="outline">
-                            <BarChart3 className="h-3 w-3 mr-1" />
-                            Analytics
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Download className="h-3 w-3 mr-1" />
-                            Exportar
-                          </Button>
-                        </div>
-                        {service.service_id && (
-                          <Link href={`/services`}>
-                            <Button size="sm">
-                              Ver Detalhes Completos
-                            </Button>
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -1534,7 +1516,7 @@ export default function CoordinatorDashboard() {
               {/* Student Overview Cards */}
               <Card className="lg:col-span-4 dark:bg-gray-900 dark:border-gray-800">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
                     Portal Integrado dos Estudantes
                   </CardTitle>
@@ -1777,7 +1759,7 @@ export default function CoordinatorDashboard() {
               {/* Serviços Mais Solicitados */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <FileText className="h-5 w-5" />
                     Serviços Mais Solicitados
                   </CardTitle>
@@ -1827,7 +1809,7 @@ export default function CoordinatorDashboard() {
               {/* Agendamentos Recentes */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                  <CardTitle className="flex items-center gap-2">
                     <Activity className="h-5 w-5" />
                     Agendamentos Recentes
                   </CardTitle>
@@ -1907,7 +1889,7 @@ export default function CoordinatorDashboard() {
           <TabsContent value="users" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center gap-2">
                   <Users className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                   Usuários Cadastrados via Chat
                 </CardTitle>
@@ -1929,7 +1911,7 @@ export default function CoordinatorDashboard() {
           <TabsContent value="chat" className="space-y-6">
             <Card className="min-h-[700px] dark:bg-gray-900 dark:border-gray-800">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center gap-2">
                   <MessageCircle className="h-5 w-5" />
                   Central de Atendimento via Chat
                 </CardTitle>
@@ -1951,6 +1933,7 @@ export default function CoordinatorDashboard() {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-6">
+            <SecurityCenter />
             <div className="max-w-2xl">
               <PasswordChangeForm
                 userEmail={user?.email || ''}
@@ -2521,7 +2504,7 @@ export default function CoordinatorDashboard() {
           <TabsContent value="backup" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-emerald-600" />
                   Central de Backup do Supabase
                 </CardTitle>

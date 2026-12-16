@@ -14,7 +14,7 @@ const COORD_PAGES = [/^\/coordinator-dashboard(\/|$)/, /^\/coordenador(\/|$)/, /
 
 // APIs só de coordenador (qualquer método).
 const COORD_API = [
-  /^\/api\/coordinator\/(?!auth\/login$)/,
+  /^\/api\/coordinator\/(?!auth\/(login|mfa\/options|mfa\/verify)$)/,
   /^\/api\/naf\/management(\/|$)/,
   /^\/api\/backup(\/|$)/,
   /^\/api\/system(\/|$)/,
@@ -59,6 +59,18 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const method = req.method.toUpperCase()
 
+  // Já tem sessão válida? Vai direto para o painel, sem passar pela tela de login.
+  if (pathname === '/coordinator-login') {
+    if (await isCoordinator(req)) {
+      const n = req.nextUrl.searchParams.get('next') || ''
+      const url = req.nextUrl.clone()
+      url.pathname = n.startsWith('/') && !n.startsWith('//') ? n : '/coordinator-dashboard'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+    return NextResponse.next()
+  }
+
   const isPage = COORD_PAGES.some((re) => re.test(pathname))
   const isApi =
     COORD_API.some((re) => re.test(pathname)) ||
@@ -79,6 +91,7 @@ export async function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     '/coordinator-dashboard/:path*', '/coordenador/:path*', '/dashboard/:path*', '/monitor/:path*', '/naf-management/:path*',
+    '/coordinator-login',
     '/api/:path*'
   ]
 }

@@ -451,7 +451,7 @@ NAF Estácio Florianópolis
     <>
       <Card className="lg:col-span-4 dark:bg-gray-900 dark:border-gray-800">
         <CardHeader>
-          <CardTitle className="flex items-center justify-between dark:bg-gray-900 dark:border-gray-800">
+          <CardTitle className="flex items-center justify-between">
             <span>Performance dos Estudantes</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={checkGraduatedStudents} disabled={actionLoading}>

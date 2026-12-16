@@ -498,11 +498,11 @@ export default function ServicesPage() {
                                   <IconComponent className="h-5 w-5" />
                                 </div>
                                 <div>
-                                  <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">
+                                  <CardTitle className="text-lg">
                                     {service.name}
                                     {service.is_featured && <Star className="inline h-4 w-4 text-yellow-500 ml-2" />}
                                   </CardTitle>
-                                  <CardDescription className=" dark:bg-gray-900 dark:border-gray-800">
+                                  <CardDescription className="">
                                     {service.subcategory || group.label}
                                   </CardDescription>
                                 </div>

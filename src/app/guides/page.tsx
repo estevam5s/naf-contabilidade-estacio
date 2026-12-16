@@ -157,8 +157,8 @@ export default function GuidesPage() {
                   ⏱️ {selectedGuide.estimatedTime}
                 </Badge>
               </div>
-              <CardTitle className="text-2xl dark:bg-gray-900 dark:border-gray-800">{selectedGuide.title}</CardTitle>
-              <CardDescription className="text-lg dark:bg-gray-900 dark:border-gray-800">{selectedGuide.description}</CardDescription>
+              <CardTitle className="text-2xl">{selectedGuide.title}</CardTitle>
+              <CardDescription className="text-lg">{selectedGuide.description}</CardDescription>
             </CardHeader>
           </Card>
 
@@ -367,7 +367,7 @@ export default function GuidesPage() {
                 </div>
                 <span className="text-xs text-gray-500">⏱️ {guide.estimatedTime}</span>
               </div>
-              <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">{guide.title}</CardTitle>
+              <CardTitle className="text-lg">{guide.title}</CardTitle>
               <CardDescription>{guide.description}</CardDescription>
             </CardHeader>
             <CardContent>

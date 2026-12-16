@@ -82,46 +82,33 @@ export function SimpleChart({ data, type, title, className = '', height = 200 }:
     return (
       <div className="flex items-center space-x-6">
         <div className="relative">
-          <svg width="160" height="160" viewBox="0 0 160 160">
-            {data.map((item, index) => {
-              const percentage = (item.value / total) * 100
-              const angle = (item.value / total) * 360
-              const startAngle = cumulativeAngle
-              const endAngle = cumulativeAngle + angle
-
-              cumulativeAngle += angle
-
-              // Convert angles to radians
-              const startRad = (startAngle - 90) * (Math.PI / 180)
-              const endRad = (endAngle - 90) * (Math.PI / 180)
-
-              const largeArcFlag = angle > 180 ? 1 : 0
-              const radius = 70
-              const centerX = 80
-              const centerY = 80
-
-              const x1 = centerX + radius * Math.cos(startRad)
-              const y1 = centerY + radius * Math.sin(startRad)
-              const x2 = centerX + radius * Math.cos(endRad)
-              const y2 = centerY + radius * Math.sin(endRad)
-
-              const pathData = [
-                `M ${centerX} ${centerY}`,
-                `L ${x1} ${y1}`,
-                `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-                'Z'
-              ].join(' ')
-
-              return (
-                <path
-                  key={index}
-                  d={pathData}
-                  fill={item.color || defaultColors[index % defaultColors.length]}
-                  className="hover:opacity-80 transition-opacity cursor-pointer"
-                  title={`${item.label}: ${item.value} (${percentage.toFixed(1)}%)`}
-                />
-              )
-            })}
+          <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label={data.map((d) => `${d.label}: ${d.value}`).join(', ')}>
+            {/* rosca por traço: funciona com 100% numa fatia e com total zero */}
+            <circle cx="80" cy="80" r="62" fill="none" strokeWidth="18" className="stroke-muted" stroke="currentColor" opacity={0.25} />
+            {total > 0 &&
+              data.map((item, index) => {
+                const circ = 2 * Math.PI * 62
+                const len = (item.value / total) * circ
+                const offset = (cumulativeAngle / 360) * circ
+                cumulativeAngle += (item.value / total) * 360
+                if (!item.value) return null
+                return (
+                  <circle
+                    key={index}
+                    cx="80"
+                    cy="80"
+                    r="62"
+                    fill="none"
+                    strokeWidth="18"
+                    stroke={item.color || defaultColors[index % defaultColors.length]}
+                    strokeDasharray={`${len} ${circ - len}`}
+                    strokeDashoffset={-offset}
+                    transform="rotate(-90 80 80)"
+                  >
+                    <title>{`${item.label}: ${item.value} (${((item.value / total) * 100).toFixed(1)}%)`}</title>
+                  </circle>
+                )
+              })}
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
@@ -132,7 +119,7 @@ export function SimpleChart({ data, type, title, className = '', height = 200 }:
         </div>
         <div className="space-y-2">
           {data.map((item, index) => {
-            const percentage = ((item.value / total) * 100).toFixed(1)
+            const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0'
             return (
               <div key={index} className="flex items-center space-x-2">
                 <div

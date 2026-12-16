@@ -474,71 +474,45 @@ export default function BusinessIntelligence() {
           </CardContent>
         </Card>
 
-        {/* Estatísticas Semanais */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Atendimentos por Dia da Semana
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {general.weekdayStats?.map((day: any, index: number) => (
-                <div key={index} className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="font-medium w-12">{day.weekdayName}</span>
-                    <Progress value={(day.total / Math.max(...general.weekdayStats.map((d: any) => d.total))) * 100} className="flex-1 h-3" />
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-600">{formatNumber(day.total)} total</span>
-                    <span className="text-sm font-medium text-green-600">{formatNumber(day.completed)} concluídos</span>
-                    {day.cancelled > 0 && (
-                      <span className="text-sm text-red-600">{formatNumber(day.cancelled)} cancelados</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Estatísticas por dia da semana e por mês: barras proporcionais, números alinhados */}
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Atendimentos por dia da semana
+              </CardTitle>
+              <CardDescription>Total de pedidos e quantos já foram concluídos</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <BarRows
+                rows={(general.weekdayStats || []).map((d: any) => ({ label: d.weekdayName, total: d.total, done: d.completed, cancelled: d.cancelled }))}
+                emptyText="Sem atendimentos no período."
+              />
+            </CardContent>
+          </Card>
 
-        {/* Evolução Mensal */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Evolução Mensal (Últimos 12 Meses)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {general.monthlyStats?.map((month: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium capitalize">{month.monthName} {month.year}</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-sm">
-                      <span className="font-medium text-blue-600">{formatNumber(month.total)}</span>
-                      <span className="text-gray-600"> atendimentos</span>
-                    </div>
-                    <div className="text-sm">
-                      <span className="font-medium text-green-600">{formatNumber(month.completed)}</span>
-                      <span className="text-gray-600"> concluídos</span>
-                    </div>
-                    {month.cancelled > 0 && (
-                      <div className="text-sm">
-                        <span className="font-medium text-red-600">{formatNumber(month.cancelled)}</span>
-                        <span className="text-gray-600"> cancelados</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5" />
+                Evolução mensal
+              </CardTitle>
+              <CardDescription>Últimos 12 meses</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <BarRows
+                rows={(general.monthlyStats || []).map((m: any) => ({
+                  label: `${String(m.monthName || '').replace(/\.$/, '').slice(0, 3)}/${String(m.year).slice(-2)}`,
+                  total: m.total,
+                  done: m.completed,
+                  cancelled: m.cancelled,
+                }))}
+                emptyText="Sem atendimentos nos últimos 12 meses."
+              />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     )
   }
@@ -1644,6 +1618,40 @@ export default function BusinessIntelligence() {
           {renderSatisfactionSection()}
         </TabsContent>
       </Tabs>
+    </div>
+  )
+}
+
+
+/** Linhas com barra proporcional: concluídos em verde sobre o total em azul. */
+function BarRows({ rows, emptyText }: { rows: { label: string; total: number; done: number; cancelled?: number }[]; emptyText: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.total || 0))
+  if (!rows.length || rows.every((r) => !r.total)) {
+    return <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>
+  }
+  return (
+    <div className="space-y-1">
+      <div className="grid grid-cols-[3.5rem_1fr_3rem_3rem] items-center gap-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span />
+        <span />
+        <span className="text-right">Total</span>
+        <span className="text-right">Concl.</span>
+      </div>
+      {rows.map((r) => (
+        <div key={r.label} className="grid grid-cols-[3.5rem_1fr_3rem_3rem] items-center gap-3 py-1 text-sm">
+          <span className="font-medium capitalize">{r.label}</span>
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-muted" title={`${r.total} pedidos, ${r.done} concluídos${r.cancelled ? `, ${r.cancelled} cancelados` : ''}`}>
+            <div className="absolute inset-y-0 left-0 rounded-full bg-sky-500/70" style={{ width: `${((r.total || 0) / max) * 100}%` }} />
+            <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-500" style={{ width: `${((r.done || 0) / max) * 100}%` }} />
+          </div>
+          <span className="text-right tabular-nums">{r.total || 0}</span>
+          <span className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">{r.done || 0}</span>
+        </div>
+      ))}
+      <div className="flex items-center gap-4 pt-2 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-500/70" />Pedidos</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />Concluídos</span>
+      </div>
     </div>
   )
 }

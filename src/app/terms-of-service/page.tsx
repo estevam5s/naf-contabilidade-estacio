@@ -148,7 +148,7 @@ export default function TermsOfService() {
             {/* Definições */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <BookOpen className="h-6 w-6 mr-3 text-blue-600 dark:text-blue-400" />
                   Definições e Conceitos
                 </CardTitle>
@@ -190,7 +190,7 @@ export default function TermsOfService() {
             {/* Serviços Oferecidos */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Users className="h-6 w-6 mr-3 text-green-600" />
                   Serviços Oferecidos
                 </CardTitle>
@@ -220,7 +220,7 @@ export default function TermsOfService() {
             {/* Responsabilidades do Usuário */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <UserCheck className="h-6 w-6 mr-3 text-purple-600" />
                   Responsabilidades do Usuário
                 </CardTitle>
@@ -257,7 +257,7 @@ export default function TermsOfService() {
             {/* Atividades Proibidas */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <AlertTriangle className="h-6 w-6 mr-3 text-red-600" />
                   Atividades Proibidas
                 </CardTitle>
@@ -304,7 +304,7 @@ export default function TermsOfService() {
             {/* Limitações e Isenções */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <AlertCircle className="h-6 w-6 mr-3 text-orange-600" />
                   Limitações de Responsabilidade
                 </CardTitle>
@@ -335,7 +335,7 @@ export default function TermsOfService() {
             {/* Modificações dos Termos */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center">
                   <Calendar className="h-6 w-6 mr-3 text-blue-600 dark:text-blue-400" />
                   Alterações destes Termos
                 </CardTitle>
@@ -373,7 +373,7 @@ export default function TermsOfService() {
             {/* Contato Jurídico */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center text-lg dark:bg-gray-900 dark:border-gray-800">
+                <CardTitle className="flex items-center text-lg">
                   <Gavel className="h-5 w-5 mr-2 text-green-600" />
                   Departamento Jurídico
                 </CardTitle>
@@ -403,7 +403,7 @@ export default function TermsOfService() {
             {/* Resumo Rápido */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">Resumo dos Termos</CardTitle>
+                <CardTitle className="text-lg">Resumo dos Termos</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3 text-sm">
@@ -433,7 +433,7 @@ export default function TermsOfService() {
             {/* Links Relacionados */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">Documentos Relacionados</CardTitle>
+                <CardTitle className="text-lg">Documentos Relacionados</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -464,7 +464,7 @@ export default function TermsOfService() {
             {/* Status Legal */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg dark:bg-gray-900 dark:border-gray-800">Status Legal</CardTitle>
+                <CardTitle className="text-lg">Status Legal</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">

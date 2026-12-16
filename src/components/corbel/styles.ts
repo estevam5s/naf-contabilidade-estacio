@@ -240,6 +240,23 @@ export const CORBEL_STYLE = String.raw`
 .cb[data-theme="dark"] .cb-legacy :is([class*="bg-indigo-50/"],[class*="bg-indigo-100/"]){background-color:rgba(99,102,241,.12)}
 .cb[data-theme="dark"] .cb-legacy :is([class*="bg-slate-50/"],[class*="bg-slate-100/"]){background-color:rgba(148,163,184,.12)}
 .cb[data-theme="dark"] .cb-legacy :is([class*="bg-gray-50/"],[class*="bg-gray-100/"]){background-color:rgba(156,163,175,.12)}
+/* borda padrão segue o tema (o padrão do Tailwind é cinza claro e vira linha branca no escuro); especificidade zero para não vencer cores explícitas */
+:where(.cb) :where(*,::before,::after){border-color:hsl(var(--border))}
+/* hover dos módulos antigos: nada de fundo branco por cima do tema */
+.cb-legacy :is(.hover\:bg-white,.hover\:bg-gray-50,.hover\:bg-gray-100,.hover\:bg-slate-50,.hover\:bg-slate-100):hover{background-color:var(--cb-well)}
+.cb[data-theme="dark"] .cb-legacy :is(.dark\:hover\:bg-gray-800,.dark\:hover\:bg-gray-700,.dark\:hover\:bg-slate-800,.dark\:hover\:bg-gray-900):hover{background-color:var(--cb-well)}
+.cb[data-theme="dark"] .cb-legacy .divide-gray-200>:not([hidden])~:not([hidden]),.cb[data-theme="dark"] .cb-legacy .divide-gray-100>:not([hidden])~:not([hidden]){border-color:var(--cb-line)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-blue-50,.hover\:bg-blue-100):hover{background-color:rgba(59,130,246,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-sky-50,.hover\:bg-sky-100):hover{background-color:rgba(14,165,233,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-cyan-50,.hover\:bg-cyan-100):hover{background-color:rgba(6,182,212,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-green-50,.hover\:bg-green-100):hover{background-color:rgba(34,197,94,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-emerald-50,.hover\:bg-emerald-100):hover{background-color:rgba(16,185,129,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-amber-50,.hover\:bg-amber-100):hover{background-color:rgba(245,158,11,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-yellow-50,.hover\:bg-yellow-100):hover{background-color:rgba(234,179,8,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-orange-50,.hover\:bg-orange-100):hover{background-color:rgba(249,115,22,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-red-50,.hover\:bg-red-100):hover{background-color:rgba(239,68,68,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-purple-50,.hover\:bg-purple-100):hover{background-color:rgba(168,85,247,.16)}
+.cb[data-theme="dark"] .cb-legacy :is(.hover\:bg-indigo-50,.hover\:bg-indigo-100):hover{background-color:rgba(99,102,241,.16)}
 /* modo escuro: tons pastel dos módulos antigos viram tinta translúcida legível */
 .cb[data-theme="dark"] .cb-legacy :is(.bg-blue-50,.bg-blue-100){background-color:rgba(59,130,246,.12)}
 .cb[data-theme="dark"] .cb-legacy .bg-blue-200{background-color:rgba(59,130,246,.22)}

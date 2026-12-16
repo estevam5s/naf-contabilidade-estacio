@@ -13,14 +13,15 @@ import {
   FileText,
   GraduationCap,
   Home,
+  HelpCircle,
+  LogIn,
+  Phone,
   Laptop,
   Menu,
   Moon,
-  Settings,
   Sun,
   UserCheck,
   UserPlus,
-  Users,
   X,
 } from 'lucide-react'
 
@@ -29,19 +30,16 @@ interface MainNavigationProps {
 }
 
 type NavItem = { href: string; label: string; description: string; icon: ComponentType<{ className?: string }>; badge?: string }
-type MenuKey = 'portals' | 'services' | 'access'
+type MenuKey = 'services' | 'access'
+
+/** Links diretos da barra (sem submenu). */
+const DIRECT: NavItem[] = [
+  { href: '/', label: 'Início', description: '', icon: Home },
+  { href: '/fiscal-guides', label: 'Guias Fiscais', description: '', icon: BookOpen },
+  { href: '/about-naf', label: 'Sobre', description: '', icon: Building2 },
+]
 
 const MENUS: Record<MenuKey, { label: string; icon: ComponentType<{ className?: string }>; align: 'left' | 'right'; items: NavItem[] }> = {
-  portals: {
-    label: 'Portais',
-    icon: Users,
-    align: 'left',
-    items: [
-      { href: '/student-login-simple', label: 'Portal do Estudante', description: 'Atendimentos, treinamentos e desempenho', icon: GraduationCap, badge: 'Estudante' },
-      { href: '/coordinator-dashboard', label: 'Painel da Coordenação', description: 'Fila, indicadores e relatórios', icon: BarChart3, badge: 'Coordenação' },
-      { href: '/fiscal-guides', label: 'Guias Fiscais', description: 'Legislação e passo a passo', icon: BookOpen, badge: 'Guias' },
-    ],
-  },
   services: {
     label: 'Serviços',
     icon: FileText,
@@ -50,18 +48,18 @@ const MENUS: Record<MenuKey, { label: string; icon: ComponentType<{ className?: 
       { href: '/naf-scheduling', label: 'Agendar atendimento', description: 'Escolha o serviço, dia e período', icon: Calendar },
       { href: '/services', label: 'Todos os serviços', description: 'CPF, MEI, IRPF, ITR e outros', icon: FileText },
       { href: '/eligibility', label: 'Verificar elegibilidade', description: 'Veja se o NAF pode te atender', icon: UserCheck },
-      { href: '/faq', label: 'Perguntas frequentes', description: 'Dúvidas mais comuns', icon: BookOpen },
-      { href: '/about-naf', label: 'Sobre o NAF', description: 'Quem somos e como funciona', icon: Building2 },
+      { href: '/faq', label: 'Perguntas frequentes', description: 'Dúvidas mais comuns', icon: HelpCircle },
+      { href: '/contact', label: 'Contato', description: 'Telefone, e-mail e endereço', icon: Phone },
     ],
   },
   access: {
-    label: 'Acesso',
-    icon: UserCheck,
+    label: 'Entrar',
+    icon: LogIn,
     align: 'right',
     items: [
-      { href: '/student-login-simple', label: 'Entrar como estudante', description: 'Portal do estudante', icon: GraduationCap },
-      { href: '/coordinator-login', label: 'Entrar como coordenação', description: 'Acesso administrativo', icon: Settings },
-      { href: '/student-register', label: 'Cadastro de estudante', description: 'Criar conta no portal', icon: UserPlus },
+      { href: '/student-login-simple', label: 'Portal do Estudante', description: 'Atendimentos, treinamentos e desempenho', icon: GraduationCap, badge: 'Estudante' },
+      { href: '/coordinator-login', label: 'Painel da Coordenação', description: 'Fila, indicadores e relatórios', icon: BarChart3, badge: 'Coordenação' },
+      { href: '/student-register', label: 'Criar conta de estudante', description: 'Cadastro no portal', icon: UserPlus },
     ],
   },
 }
@@ -186,10 +184,12 @@ const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
 
           {/* desktop */}
           <div className="hidden items-center gap-1 lg:flex">
-            <Link href="/" className={`${linkBase} ${isActive('/') ? linkOn : linkIdle}`} aria-current={isActive('/') ? 'page' : undefined}>
-              <Home className="h-4 w-4" />
-              Início
-            </Link>
+            {DIRECT.map((item) => (
+              <Link key={item.href} href={item.href} className={`${linkBase} ${isActive(item.href) ? linkOn : linkIdle}`} aria-current={isActive(item.href) ? 'page' : undefined}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            ))}
             {(Object.keys(MENUS) as MenuKey[]).map((key) => {
               const menu = MENUS[key]
               const expanded = open === key
@@ -280,10 +280,12 @@ const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
             <Calendar className="h-4 w-4" />
             Agendar atendimento
           </Link>
-          <Link href="/" className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${isActive('/') ? linkOn : linkIdle}`}>
-            <Home className="h-5 w-5" />
-            Início
-          </Link>
+          {DIRECT.map((item) => (
+            <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${isActive(item.href) ? linkOn : linkIdle}`}>
+              <item.icon className="h-5 w-5" />
+              {item.label}
+            </Link>
+          ))}
           {(Object.keys(MENUS) as MenuKey[]).map((key) => (
             <div key={key} className="mt-3">
               <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{MENUS[key].label}</p>

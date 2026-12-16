@@ -75,6 +75,14 @@ export default function AttendanceHistory({ coordinatorId }: AttendanceHistoryPr
   const [summary, setSummary] = useState<AttendanceSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedStudent, setSelectedStudent] = useState<string>('')
+  const [studentOptions, setStudentOptions] = useState<{ id: string; name: string }[]>([])
+
+  useEffect(() => {
+    fetch('/api/students/list', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setStudentOptions((d?.students || []).map((s: any) => ({ id: String(s.id), name: s.name || s.email || 'Sem nome' }))))
+      .catch(() => {})
+  }, [])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null)
   const [showDetailsDialog, setShowDetailsDialog] = useState(false)
@@ -194,15 +202,15 @@ export default function AttendanceHistory({ coordinatorId }: AttendanceHistoryPr
               />
             </div>
 
-            <Select value={selectedStudent} onValueChange={setSelectedStudent}>
+            <Select value={selectedStudent || 'all'} onValueChange={(v) => setSelectedStudent(v === 'all' ? '' : v)}>
               <SelectTrigger>
                 <SelectValue placeholder="Todos os estudantes" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos os estudantes</SelectItem>
-                <SelectItem value="student-1">Ana Silva</SelectItem>
-                <SelectItem value="student-2">João Santos</SelectItem>
-                <SelectItem value="student-3">Maria Oliveira</SelectItem>
+                <SelectItem value="all">Todos os estudantes</SelectItem>
+                {studentOptions.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
 

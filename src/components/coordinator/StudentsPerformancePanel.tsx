@@ -438,7 +438,7 @@ NAF Estácio Florianópolis
 
   if (loading) {
     return (
-      <Card className="lg:col-span-2 dark:bg-gray-900 dark:border-gray-800">
+      <Card className="lg:col-span-4 dark:bg-gray-900 dark:border-gray-800">
         <CardContent className="p-8 text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400">Carregando estudantes...</p>
@@ -449,7 +449,7 @@ NAF Estácio Florianópolis
 
   return (
     <>
-      <Card className="lg:col-span-2 dark:bg-gray-900 dark:border-gray-800">
+      <Card className="lg:col-span-4 dark:bg-gray-900 dark:border-gray-800">
         <CardHeader>
           <CardTitle className="flex items-center justify-between dark:bg-gray-900 dark:border-gray-800">
             <span>Performance dos Estudantes</span>

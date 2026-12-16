@@ -19,20 +19,18 @@ export async function GET(request: NextRequest) {
     if (!studentId) {
       const { data: appointments, error } = await supabase
         .from('fiscal_appointments')
-        .select(`
-          *,
-          students:assigned_student_id (
-            id,
-            name,
-            email,
-            course,
-            semester,
-            university
-          )
-        `)
+        .select('*')
         .not('assigned_student_id', 'is', null)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1)
+
+      // junta os dados do estudante à mão (não há chave estrangeira declarada no banco)
+      if (!error && appointments?.length) {
+        const ids = Array.from(new Set(appointments.map((a: any) => a.assigned_student_id).filter(Boolean)))
+        const { data: studs } = await supabase.from('students').select('id, name, email, course, semester, university').in('id', ids)
+        const byId = new Map((studs || []).map((s: any) => [s.id, s]))
+        appointments.forEach((a: any) => { a.students = byId.get(a.assigned_student_id) || null })
+      }
 
       if (error) {
         console.error('Erro ao buscar atendimentos fiscais:', error)

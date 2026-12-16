@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { PlusIcon, PencilIcon, TrashIcon, ExternalLinkIcon, EyeIcon } from 'lucide-react'
+import { PlusIcon, PencilIcon, TrashIcon, ExternalLinkIcon, EyeIcon, BookOpen } from 'lucide-react'
 
 interface ExternalCourse {
   id: number
@@ -393,13 +393,18 @@ export default function ExternalCoursesManager() {
                   <tr key={course.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center">
-                        {course.thumbnail_url && (
-                          <img
-                            src={course.thumbnail_url}
-                            alt={course.title}
-                            className="w-12 h-12 rounded-lg object-cover mr-3"
-                          />
-                        )}
+                        <span className="relative mr-3 grid h-12 w-12 flex-none place-items-center overflow-hidden rounded-lg bg-gray-100 text-gray-500">
+                          <BookOpen className="h-5 w-5" aria-hidden />
+                          {course.thumbnail_url && (
+                            <img
+                              src={course.thumbnail_url}
+                              alt=""
+                              loading="lazy"
+                              className="absolute inset-0 h-full w-full object-cover"
+                              onError={(e) => { e.currentTarget.style.display = 'none' }}
+                            />
+                          )}
+                        </span>
                         <div>
                           <div className="text-sm font-medium text-gray-900">{course.title}</div>
                           {course.duration && (

@@ -29,8 +29,8 @@ export async function GET(request: NextRequest) {
     const { data: fiscalAppointments, error: fiscalError } = await supabase
       .from('fiscal_appointments')
       .select('*')
-      .gte('created_at', thirtyDaysAgo.toISOString())
       .order('created_at', { ascending: false })
+      .limit(2000)
 
     if (fiscalError) {
       console.error('Erro ao buscar agendamentos fiscais:', fiscalError)
@@ -54,8 +54,8 @@ export async function GET(request: NextRequest) {
     // Calcular métricas principais (INCLUINDO agendamentos fiscais)
     const totalAtendimentos = (allAttendances?.length || 0) + (fiscalAppointments?.length || 0)
 
-    const completedAttendances = allAttendances?.filter(a => a.status === 'CONCLUIDO') || []
-    const completedFiscalAppointments = fiscalAppointments?.filter(a => a.status === 'CONCLUIDO') || []
+    const completedAttendances = allAttendances?.filter(a => String(a.status || '').toUpperCase() === 'CONCLUIDO') || []
+    const completedFiscalAppointments = fiscalAppointments?.filter(a => String(a.status || '').toUpperCase() === 'CONCLUIDO') || []
     const totalCompleted = completedAttendances.length + completedFiscalAppointments.length
 
     const taxaConclusao = totalAtendimentos > 0 ? (totalCompleted / totalAtendimentos) * 100 : 0
@@ -113,16 +113,16 @@ export async function GET(request: NextRequest) {
         return date.getDay() === i
       }) || []
 
-      const agendados = dayAttendances.filter(a => a.status === 'AGENDADO').length +
-                       dayFiscalAppointments.filter(a => a.status === 'PENDENTE').length
+      const agendados = dayAttendances.filter(a => String(a.status || '').toUpperCase() === 'AGENDADO').length +
+                       dayFiscalAppointments.filter(a => String(a.status || '').toUpperCase() === 'PENDENTE').length
 
       const realizados = dayAttendances.filter(a => ['CONCLUIDO', 'EM_ANDAMENTO'].includes(a.status)).length +
                         dayFiscalAppointments.filter(a => ['CONCLUIDO', 'CONFIRMADO', 'EM_ANDAMENTO'].includes(a.status)).length
 
-      const cancelados = dayAttendances.filter(a => a.status === 'CANCELADO').length +
-                        dayFiscalAppointments.filter(a => a.status === 'CANCELADO').length
+      const cancelados = dayAttendances.filter(a => String(a.status || '').toUpperCase() === 'CANCELADO').length +
+                        dayFiscalAppointments.filter(a => String(a.status || '').toUpperCase() === 'CANCELADO').length
 
-      const naoCompareceu = dayAttendances.filter(a => a.status === 'NAO_COMPARECEU').length
+      const naoCompareceu = dayAttendances.filter(a => String(a.status || '').toUpperCase() === 'NAO_COMPARECEU').length
 
       const totalDay = dayAttendances.length + dayFiscalAppointments.length
 
@@ -168,7 +168,7 @@ export async function GET(request: NextRequest) {
           .eq('student_id', student.id)
 
         const totalAttendances = studentAttendances?.length || 0
-        const completedAttendances = studentAttendances?.filter(a => a.status === 'CONCLUIDO').length || 0
+        const completedAttendances = studentAttendances?.filter(a => String(a.status || '').toUpperCase() === 'CONCLUIDO').length || 0
         const ratingsSum = studentAttendances
           ?.filter(a => a.client_satisfaction_rating)
           .reduce((sum, a) => sum + a.client_satisfaction_rating, 0) || 0
@@ -270,7 +270,7 @@ export async function GET(request: NextRequest) {
 
         serviceGroups[serviceType].requests_count++
 
-        if (attendance.status === 'CONCLUIDO') {
+        if (String(attendance.status || '').toUpperCase() === 'CONCLUIDO') {
           serviceGroups[serviceType].completed_count++
         } else if (['AGENDADO', 'EM_ANDAMENTO'].includes(attendance.status)) {
           serviceGroups[serviceType].pending_count++
@@ -286,6 +286,25 @@ export async function GET(request: NextRequest) {
         }
       })
     }
+
+    // Pedidos de orientação fiscal também contam como procura por serviço
+    fiscalAppointments?.forEach((apt: any) => {
+      const serviceType = String(apt.service_title || apt.service_type || 'Outros').trim() || 'Outros'
+      if (!serviceGroups[serviceType]) {
+        serviceGroups[serviceType] = {
+          service_name: serviceType, service_id: null, service_description: `Serviço de ${serviceType}`,
+          service_category: apt.service_category || 'outros', service_difficulty: 'intermediario', is_featured: false,
+          requests_count: 0, completed_count: 0, pending_count: 0, avg_duration_minutes: 60,
+          satisfaction_rating: 0, views_count: 0, ratings: []
+        }
+      }
+      const g = serviceGroups[serviceType]
+      const st = String(apt.status || '').toUpperCase()
+      g.requests_count++
+      if (st === 'CONCLUIDO' || st === 'COMPLETED') g.completed_count++
+      else if (st !== 'CANCELADO' && st !== 'CANCELLED') g.pending_count++
+      if (apt.client_satisfaction_rating) g.ratings.push(apt.client_satisfaction_rating)
+    })
 
     // Calcular média de satisfação e performance dos serviços
     const services = Object.values(serviceGroups).map((service: unknown) => {
@@ -346,7 +365,7 @@ export async function GET(request: NextRequest) {
         }
       }
       clientCategories[category].total++
-      if (attendance.status === 'CONCLUIDO') {
+      if (String(attendance.status || '').toUpperCase() === 'CONCLUIDO') {
         clientCategories[category].concluidos++
       }
       if (attendance.client_satisfaction_rating) {
@@ -382,7 +401,7 @@ export async function GET(request: NextRequest) {
         }
       }
       clientCategories[category].total++
-      if (appointment.status === 'CONCLUIDO') {
+      if (String(appointment.status || '').toUpperCase() === 'CONCLUIDO') {
         clientCategories[category].concluidos++
       }
       // fiscal_appointments não tem rating por enquanto, mas preparar para o futuro
@@ -433,7 +452,7 @@ export async function GET(request: NextRequest) {
 
     // 7. ALERTAS E NOTIFICAÇÕES REAIS
     const alertsData = {
-      urgentAppointments: fiscalAppointments?.filter(apt => apt.urgency_level === 'URGENTE').length || 0,
+      urgentAppointments: fiscalAppointments?.filter(apt => String(apt.urgency_level || '').toUpperCase() === 'URGENTE').length || 0,
       pendingTransfers: 0,
       unreadMessages: 0,
       systemAlerts: []
@@ -509,10 +528,10 @@ export async function GET(request: NextRequest) {
     // Processar estatísticas dos agendamentos fiscais
     const fiscalStats = {
       totalAppointments: fiscalAppointments?.length || 0,
-      pendingAppointments: fiscalAppointments?.filter(apt => apt.status === 'PENDENTE').length || 0,
-      confirmedAppointments: fiscalAppointments?.filter(apt => apt.status === 'CONFIRMADO').length || 0,
-      completedAppointments: fiscalAppointments?.filter(apt => apt.status === 'CONCLUIDO').length || 0,
-      urgentAppointments: fiscalAppointments?.filter(apt => apt.urgency_level === 'URGENTE').length || 0,
+      pendingAppointments: fiscalAppointments?.filter(apt => String(apt.status || '').toUpperCase() === 'PENDENTE').length || 0,
+      confirmedAppointments: fiscalAppointments?.filter(apt => String(apt.status || '').toUpperCase() === 'CONFIRMADO').length || 0,
+      completedAppointments: fiscalAppointments?.filter(apt => String(apt.status || '').toUpperCase() === 'CONCLUIDO').length || 0,
+      urgentAppointments: fiscalAppointments?.filter(apt => String(apt.urgency_level || '').toUpperCase() === 'URGENTE').length || 0,
 
       // Agrupamento por tipo de serviço fiscal (sem percentuais)
       serviceBreakdown: fiscalAppointments?.reduce((acc: unknown, apt) => {
@@ -532,10 +551,10 @@ export async function GET(request: NextRequest) {
 
         acc[apt.service_type].total++
 
-        if (apt.status === 'PENDENTE') acc[apt.service_type].pending++
-        if (apt.status === 'CONFIRMADO') acc[apt.service_type].confirmed++
-        if (apt.status === 'CONCLUIDO') acc[apt.service_type].completed++
-        if (apt.urgency_level === 'URGENTE') acc[apt.service_type].urgent++
+        if (String(apt.status || '').toUpperCase() === 'PENDENTE') acc[apt.service_type].pending++
+        if (String(apt.status || '').toUpperCase() === 'CONFIRMADO') acc[apt.service_type].confirmed++
+        if (String(apt.status || '').toUpperCase() === 'CONCLUIDO') acc[apt.service_type].completed++
+        if (String(apt.urgency_level || '').toUpperCase() === 'URGENTE') acc[apt.service_type].urgent++
 
         return acc
       }, {}) || {},
@@ -555,8 +574,8 @@ export async function GET(request: NextRequest) {
         }
 
         acc[apt.service_type].requests_count++
-        if (apt.urgency_level === 'URGENTE') acc[apt.service_type].urgency_count++
-        if (apt.status === 'CONCLUIDO') acc[apt.service_type].completion_count++
+        if (String(apt.urgency_level || '').toUpperCase() === 'URGENTE') acc[apt.service_type].urgency_count++
+        if (String(apt.status || '').toUpperCase() === 'CONCLUIDO') acc[apt.service_type].completion_count++
 
         return acc
       }, {}) || {})

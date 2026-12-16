@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +14,19 @@ import {
   Info, HelpCircle, AlertCircle
 } from 'lucide-react'
 
+type RepoInfo = { sizeKb: number; pushedAt: string; openIssues: number; stars: number; forks: number; branch: string; visibility: string; contributors: number | null }
+
+const fmtSize = (kb?: number) => (kb == null ? '—' : kb >= 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${kb} KB`)
+const fmtAgo = (iso?: string) => {
+  if (!iso) return '—'
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (min < 60) return `há ${Math.max(1, min)} min`
+  const h = Math.round(min / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.round(h / 24)
+  return d < 30 ? `há ${d} dia${d > 1 ? 's' : ''}` : new Date(iso).toLocaleDateString('pt-BR')
+}
+
 const REPOSITORIES = [
   {
     id: 'website',
@@ -21,24 +34,18 @@ const REPOSITORIES = [
     description: 'Código fonte completo do site institucional do NAF',
     icon: Globe,
     tech: ['Next.js 14', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Prisma', 'NextAuth.js'],
-    size: '156 MB',
-    files: '2,847',
-    lines: '125,436',
     downloadUrl: 'https://github.com/estevam5s/naf-contabilidade-estacio/archive/refs/heads/main.zip',
     repoUrl: 'https://github.com/estevam5s/naf-contabilidade-estacio',
     branch: 'main',
-    lastCommit: 'há 2 horas',
-    contributors: 3,
-    version: '2.1.0',
     color: 'bg-blue-500',
     structure: [
-      { path: 'src/app/', description: 'Rotas e páginas Next.js (App Router)', files: 428 },
-      { path: 'src/components/', description: 'Componentes React reutilizáveis', files: 156 },
-      { path: 'src/lib/', description: 'Utilitários e helpers', files: 89 },
-      { path: 'src/api/', description: 'Endpoints da API', files: 67 },
-      { path: 'prisma/', description: 'Schema e migrations do banco', files: 23 },
-      { path: 'public/', description: 'Arquivos estáticos', files: 245 },
-      { path: 'doc/', description: 'Documentação técnica', files: 78 }
+      { path: 'src/app/', description: 'Rotas e páginas Next.js (App Router)' },
+      { path: 'src/components/', description: 'Componentes React reutilizáveis' },
+      { path: 'src/lib/', description: 'Utilitários e helpers' },
+      { path: 'src/api/', description: 'Endpoints da API' },
+      { path: 'prisma/', description: 'Schema e migrations do banco' },
+      { path: 'public/', description: 'Arquivos estáticos' },
+      { path: 'doc/', description: 'Documentação técnica' }
     ],
     features: [
       'Sistema de Autenticação (NextAuth.js)',
@@ -59,23 +66,17 @@ const REPOSITORIES = [
     description: 'Código fonte do aplicativo mobile Android',
     icon: Smartphone,
     tech: ['React Native', 'Expo', 'TypeScript', 'AsyncStorage', 'React Navigation'],
-    size: '89 MB',
-    files: '1,523',
-    lines: '67,234',
-    downloadUrl: 'https://github.com/developing-in-React-Native/naf-app/archive/refs/heads/main.zip',
-    repoUrl: 'https://github.com/developing-in-React-Native/naf-app',
+    downloadUrl: 'https://github.com/developing-in-React-Native/naf/archive/refs/heads/main.zip',
+    repoUrl: 'https://github.com/developing-in-React-Native/naf',
     branch: 'main',
-    lastCommit: 'há 5 dias',
-    contributors: 2,
-    version: '1.8.3',
     color: 'bg-green-500',
     structure: [
-      { path: 'src/screens/', description: 'Telas do aplicativo', files: 38 },
-      { path: 'src/components/', description: 'Componentes React Native', files: 92 },
-      { path: 'src/navigation/', description: 'Navegação e rotas', files: 12 },
-      { path: 'src/services/', description: 'Serviços e APIs', files: 34 },
-      { path: 'src/utils/', description: 'Utilitários', files: 28 },
-      { path: 'assets/', description: 'Imagens e recursos', files: 156 }
+      { path: 'src/screens/', description: 'Telas do aplicativo' },
+      { path: 'src/components/', description: 'Componentes React Native' },
+      { path: 'src/navigation/', description: 'Navegação e rotas' },
+      { path: 'src/services/', description: 'Serviços e APIs' },
+      { path: 'src/utils/', description: 'Utilitários' },
+      { path: 'assets/', description: 'Imagens e recursos' }
     ],
     features: [
       'Interface Mobile Responsiva',
@@ -96,12 +97,36 @@ export default function SourceCodeManager() {
   const [selectedRepo, setSelectedRepo] = useState<string>('website')
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
   const [downloadProgress, setDownloadProgress] = useState<number>(0)
-  const [stats] = useState({
-    totalDownloads: 127,
-    lastUpdate: '2 horas atrás',
-    activeDevs: 3,
-    openIssues: 8
-  })
+  // dados ao vivo da API pública do GitHub (sem números inventados)
+  const [info, setInfo] = useState<Record<string, RepoInfo | null>>({})
+  useEffect(() => {
+    REPOSITORIES.forEach(async (r) => {
+      const path = r.repoUrl.replace('https://github.com/', '')
+      try {
+        const [repoRes, contribRes] = await Promise.all([
+          fetch(`https://api.github.com/repos/${path}`),
+          fetch(`https://api.github.com/repos/${path}/contributors?per_page=100`),
+        ])
+        if (!repoRes.ok) { setInfo((m) => ({ ...m, [r.id]: null })); return }
+        const repo = await repoRes.json()
+        const contributors = contribRes.ok ? (await contribRes.json()).length : null
+        setInfo((m) => ({
+          ...m,
+          [r.id]: {
+            sizeKb: repo.size,
+            pushedAt: repo.pushed_at,
+            openIssues: repo.open_issues_count,
+            stars: repo.stargazers_count,
+            forks: repo.forks_count,
+            branch: repo.default_branch,
+            visibility: repo.visibility,
+            contributors,
+          },
+        }))
+      } catch { setInfo((m) => ({ ...m, [r.id]: null })) }
+    })
+  }, [])
+  const web = info.website
 
   const handleDownload = async (repoId: string, repoName: string, downloadUrl: string) => {
     setDownloading(repoId)
@@ -153,8 +178,8 @@ export default function SourceCodeManager() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Downloads</p>
-                <p className="text-2xl font-bold text-blue-600">{stats.totalDownloads}</p>
+                <p className="text-sm font-medium text-gray-600">Estrelas</p>
+                <p className="text-2xl font-bold text-blue-600">{web ? web.stars : '—'}</p>
               </div>
               <Download className="h-8 w-8 text-blue-500 opacity-50" />
             </div>
@@ -165,8 +190,8 @@ export default function SourceCodeManager() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Última Atualização</p>
-                <p className="text-2xl font-bold text-green-600">{stats.lastUpdate}</p>
+                <p className="text-sm font-medium text-gray-600">Último envio</p>
+                <p className="text-2xl font-bold text-green-600">{fmtAgo(web?.pushedAt)}</p>
               </div>
               <Clock className="h-8 w-8 text-green-500 opacity-50" />
             </div>
@@ -177,8 +202,8 @@ export default function SourceCodeManager() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Desenvolvedores</p>
-                <p className="text-2xl font-bold text-purple-600">{stats.activeDevs}</p>
+                <p className="text-sm font-medium text-gray-600">Contribuidores</p>
+                <p className="text-2xl font-bold text-purple-600">{web?.contributors ?? '—'}</p>
               </div>
               <Users className="h-8 w-8 text-purple-500 opacity-50" />
             </div>
@@ -189,8 +214,8 @@ export default function SourceCodeManager() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Issues Abertas</p>
-                <p className="text-2xl font-bold text-orange-600">{stats.openIssues}</p>
+                <p className="text-sm font-medium text-gray-600">Issues abertas</p>
+                <p className="text-2xl font-bold text-orange-600">{web ? web.openIssues : '—'}</p>
               </div>
               <AlertCircle className="h-8 w-8 text-orange-500 opacity-50" />
             </div>
@@ -251,15 +276,15 @@ export default function SourceCodeManager() {
                         <div className="flex items-center gap-4 mt-3">
                           <Badge variant="outline" className="flex items-center gap-1">
                             <GitBranch className="h-3 w-3" />
-                            {repo.branch}
+                            {info[repo.id]?.branch || repo.branch}
                           </Badge>
                           <Badge variant="outline" className="flex items-center gap-1">
                             <Package className="h-3 w-3" />
-                            v{repo.version}
+                            {info[repo.id]?.visibility === 'private' ? 'Privado' : 'Público'}
                           </Badge>
                           <Badge variant="outline" className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {repo.lastCommit}
+                            {fmtAgo(info[repo.id]?.pushedAt)}
                           </Badge>
                         </div>
                       </div>
@@ -282,24 +307,25 @@ export default function SourceCodeManager() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-4">
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-xs text-gray-500 mb-1">Tamanho</p>
-                      <p className="text-lg font-bold text-gray-900">{repo.size}</p>
+                  {info[repo.id] === null ? (
+                    <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+                      Não foi possível ler os dados deste repositório no GitHub (privado, renomeado ou limite da API).
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                      {[
+                        ['Tamanho', fmtSize(info[repo.id]?.sizeKb)],
+                        ['Contribuidores', info[repo.id]?.contributors ?? '—'],
+                        ['Issues abertas', info[repo.id]?.openIssues ?? '—'],
+                        ['Forks', info[repo.id]?.forks ?? '—'],
+                      ].map(([label, value]) => (
+                        <div key={String(label)} className="bg-gray-50 p-4 rounded-lg">
+                          <p className="text-xs text-gray-500 mb-1">{label}</p>
+                          <p className="text-lg font-bold text-gray-900">{value}</p>
+                        </div>
+                      ))}
                     </div>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-xs text-gray-500 mb-1">Arquivos</p>
-                      <p className="text-lg font-bold text-gray-900">{repo.files}</p>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-xs text-gray-500 mb-1">Linhas</p>
-                      <p className="text-lg font-bold text-gray-900">{repo.lines}</p>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-xs text-gray-500 mb-1">Contribuidores</p>
-                      <p className="text-lg font-bold text-gray-900">{repo.contributors}</p>
-                    </div>
-                  </div>
+                  )}
 
                   <div className="space-y-2">
                     <h4 className="text-sm font-semibold mb-3 text-gray-700 flex items-center gap-2">
@@ -359,7 +385,7 @@ export default function SourceCodeManager() {
                     )}
 
                     <p className="text-xs text-center text-gray-500">
-                      O arquivo será baixado em formato ZIP ({repo.size})
+                      O arquivo será baixado em formato ZIP ({fmtSize(info[repo.id]?.sizeKb)})
                     </p>
                   </div>
                 </CardContent>
@@ -386,7 +412,6 @@ export default function SourceCodeManager() {
                             <p className="text-xs text-gray-500">{item.description}</p>
                           </div>
                         </div>
-                        <Badge variant="secondary">{item.files} arquivos</Badge>
                       </div>
                     ))}
                   </div>

@@ -60,7 +60,6 @@ import {
 import CoordinatorInterface from '@/components/chat/CoordinatorInterface'
 import BusinessIntelligence from '@/components/coordinator/BusinessIntelligence'
 import CoordinatorExecutiveReport from '@/components/reports/CoordinatorExecutiveReport'
-import NAFFooter from '@/components/layout/NAFFooter'
 import SimpleChart from '@/components/charts/SimpleChart'
 import AppointmentsPanel from '@/components/admin/AppointmentsPanel'
 import UsersPanel from '@/components/admin/UsersPanel'
@@ -236,6 +235,17 @@ export default function CoordinatorDashboard() {
   const [user, setUser] = useState<User | null>(null)
   const [chatNotifications, setChatNotifications] = useState(0)
   const [activeTab, setActiveTab] = useState('overview')
+  // seção atual no endereço (#appointments): recarregar ou compartilhar o link mantém a seção
+  useEffect(() => {
+    const fromHash = () => { const h = decodeURIComponent(window.location.hash.slice(1)); if (h) setActiveTab(h) }
+    fromHash()
+    window.addEventListener('hashchange', fromHash)
+    return () => window.removeEventListener('hashchange', fromHash)
+  }, [])
+  useEffect(() => {
+    const target = activeTab === 'overview' ? window.location.pathname : `#${activeTab}`
+    if (window.location.hash.slice(1) !== (activeTab === 'overview' ? '' : activeTab)) history.replaceState(null, '', target)
+  }, [activeTab])
   const [overview, setOverview] = useState<Overview | null>(null)
   const [readNotices, setReadNotices] = useState<Set<string>>(() => new Set())
   const [dangerChallenge, setDangerChallenge] = useState<string | null>(null)
@@ -1567,18 +1577,21 @@ export default function CoordinatorDashboard() {
                     <div className="p-4 bg-orange-50 rounded-lg">
                       <div className="flex items-center gap-2 mb-2">
                         <TrendingUp className="h-4 w-4 text-orange-600" />
-                        <span className="text-sm font-medium text-orange-800">Produtividade</span>
+                        <span className="text-sm font-medium text-orange-800">Participação</span>
                       </div>
-                      <p className="text-2xl font-bold text-orange-700">92%</p>
-                      <p className="text-xs text-orange-600">Taxa de eficiência</p>
+                      <p className="text-2xl font-bold text-orange-700">
+                        {dashboardData.students.length > 0
+                          ? `${Math.round((dashboardData.students.filter((st) => (st.total_attendances || 0) > 0).length / dashboardData.students.length) * 100)}%`
+                          : '0%'}
+                      </p>
+                      <p className="text-xs text-orange-600">Estudantes com ao menos um atendimento</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Performance dos Estudantes - Componente Completo */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
               <StudentsPerformancePanel />
             </div>
 
@@ -1938,23 +1951,11 @@ export default function CoordinatorDashboard() {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-6">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              {/* Componente de Mudança de Senha */}
-              <div>
-                <PasswordChangeForm 
-                  userEmail={user?.email || ''}
-                  userType="coordinator"
-                />
-              </div>
-
-              {/* Backup Center */}
-              <div>
-                <BackupCenter
-                  coordinatorId={user?.id || 'unknown'}
-                  coordinatorName={user?.name || 'Coordenador'}
-                  coordinatorEmail={user?.email || 'coordenador@naf.com'}
-                />
-              </div>
+            <div className="max-w-2xl">
+              <PasswordChangeForm
+                userEmail={user?.email || ''}
+                userType="coordinator"
+              />
             </div>
           </TabsContent>
 
@@ -2811,6 +2812,11 @@ export default function CoordinatorDashboard() {
                 </CardContent>
               </Card>
             )}
+            <BackupCenter
+              coordinatorId={user?.id || ''}
+              coordinatorName={user?.name || 'Coordenação'}
+              coordinatorEmail={user?.email || ''}
+            />
           </TabsContent>
         </Tabs>
       </CorbelShell>
@@ -2982,7 +2988,6 @@ export default function CoordinatorDashboard() {
         </DialogContent>
       </Dialog>
 
-      <NAFFooter />
 
       {/* Student Portal Features Dialog */}
       <Dialog open={selectedStudentPortalView !== null} onOpenChange={(open) => !open && setSelectedStudentPortalView(null)}>

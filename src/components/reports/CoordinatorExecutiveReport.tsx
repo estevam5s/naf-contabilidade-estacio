@@ -429,7 +429,7 @@ const CoordinatorExecutiveReport: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {statusOptions.map(option => (
-                    <SelectItem key={option.value} value={option.value.toUpperCase()}>{option.label}</SelectItem>
+                    <SelectItem key={option.value} value={option.value === 'all' ? 'all' : option.value.toUpperCase()}>{option.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -1,4 +1,5 @@
 'use client'
+import MainNavigation from '@/components/MainNavigation'
 
 import React from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -121,31 +122,7 @@ export default function NAFEligibilityPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50 dark:from-gray-950 dark:to-gray-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-950 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <Link href="/" className="flex items-center space-x-4">
-              <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-xl">NAF</span>
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                  Núcleo de Apoio Contábil Fiscal
-                </h1>
-              </div>
-            </Link>
-            <div className="flex space-x-4">
-              <Link href="/services">
-                <Button variant="outline">Serviços</Button>
-              </Link>
-              <Link href="/schedule">
-                <Button>Agendar</Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <MainNavigation />
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

@@ -1,453 +1,312 @@
 'use client'
 
-import React from 'react'
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { useTheme } from 'next-themes'
 import {
-  Calculator,
-  Users,
   BarChart3,
   BookOpen,
-  Calendar,
-  Settings,
-  FileText,
   Building2,
-  GraduationCap,
-  UserCheck,
-  Home,
+  Calendar,
   ChevronDown,
+  FileText,
+  GraduationCap,
+  Home,
+  Laptop,
   Menu,
-  X
+  Moon,
+  Settings,
+  Sun,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
 } from 'lucide-react'
 
 interface MainNavigationProps {
   showBrand?: boolean
 }
 
-const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [dropdowns, setDropdowns] = useState({
-    portals: false,
-    services: false,
-    management: false
-  })
-  const pathname = usePathname()
+type NavItem = { href: string; label: string; description: string; icon: ComponentType<{ className?: string }>; badge?: string }
+type MenuKey = 'portals' | 'services' | 'access'
 
-  // Detectar scroll para fixar a navegação
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50)
-    }
-
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  // Fechar dropdowns ao clicar fora
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement
-      // Não fechar se o clique foi dentro de um dropdown ou em um link
-      if (target.closest('.nav-dropdown') || target.closest('.dropdown-trigger')) {
-        return
-      }
-      setDropdowns({ portals: false, services: false, management: false })
-    }
-
-    document.addEventListener('click', handleClickOutside)
-    return () => document.removeEventListener('click', handleClickOutside)
-  }, [])
-
-  const toggleDropdown = (dropdown: keyof typeof dropdowns) => {
-    setDropdowns(prev => ({
-      portals: false,
-      services: false,
-      management: false,
-      [dropdown]: !prev[dropdown]
-    }))
-  }
-
-  const closeAllDropdowns = () => {
-    setDropdowns({ portals: false, services: false, management: false })
-  }
-
-  // Rotas principais organizadas por categoria
-  const navigationRoutes = {
-    portals: [
-      {
-        href: '/student-login-simple',
-        label: 'Portal do Estudante',
-        icon: GraduationCap,
-        description: 'Gerencie suas atividades e treinamentos',
-        badge: 'Estudante'
-      },
-      {
-        href: '/coordinator-dashboard',
-        label: 'Dashboard Coordenador',
-        icon: BarChart3,
-        description: 'Métricas e análises avançadas',
-        badge: 'Admin'
-      },
-      {
-        href: '/fiscal-guides',
-        label: 'Guias Fiscais',
-        icon: BookOpen,
-        description: 'Legislações e procedimentos',
-        badge: 'Guias'
-      }
+const MENUS: Record<MenuKey, { label: string; icon: ComponentType<{ className?: string }>; align: 'left' | 'right'; items: NavItem[] }> = {
+  portals: {
+    label: 'Portais',
+    icon: Users,
+    align: 'left',
+    items: [
+      { href: '/student-login-simple', label: 'Portal do Estudante', description: 'Atendimentos, treinamentos e desempenho', icon: GraduationCap, badge: 'Estudante' },
+      { href: '/coordinator-dashboard', label: 'Painel da Coordenação', description: 'Fila, indicadores e relatórios', icon: BarChart3, badge: 'Coordenação' },
+      { href: '/fiscal-guides', label: 'Guias Fiscais', description: 'Legislação e passo a passo', icon: BookOpen, badge: 'Guias' },
     ],
-    services: [
-      {
-        href: '/naf-scheduling',
-        label: 'Agendar',
-        icon: Calendar,
-        description: 'Agendar atendimentos'
-      },
-      {
-        href: '/eligibility',
-        label: 'Verificar Elegibilidade',
-        icon: UserCheck,
-        description: 'Checar se você é elegível'
-      },
-      {
-        href: '/faq',
-        label: 'Perguntas Frequentes',
-        icon: BookOpen,
-        description: 'Dúvidas comuns'
-      },
-      {
-        href: '/about-naf',
-        label: 'Sobre o NAF',
-        icon: Building2,
-        description: 'Conheça o NAF Estácio'
-      },
-      {
-        href: '/services',
-        label: 'Serviços',
-        icon: FileText,
-        description: 'Lista completa de serviços'
-      }
+  },
+  services: {
+    label: 'Serviços',
+    icon: FileText,
+    align: 'left',
+    items: [
+      { href: '/naf-scheduling', label: 'Agendar atendimento', description: 'Escolha o serviço, dia e período', icon: Calendar },
+      { href: '/services', label: 'Todos os serviços', description: 'CPF, MEI, IRPF, ITR e outros', icon: FileText },
+      { href: '/eligibility', label: 'Verificar elegibilidade', description: 'Veja se o NAF pode te atender', icon: UserCheck },
+      { href: '/faq', label: 'Perguntas frequentes', description: 'Dúvidas mais comuns', icon: BookOpen },
+      { href: '/about-naf', label: 'Sobre o NAF', description: 'Quem somos e como funciona', icon: Building2 },
     ],
-    auth: [
-      {
-        href: '/student-login-simple',
-        label: 'Login Estudante',
-        icon: UserCheck,
-        description: 'Acesso estudantil'
-      },
-      {
-        href: '/coordinator-login',
-        label: 'Login Coordenador',
-        icon: Settings,
-        description: 'Acesso administrativo'
-      },
-      {
-        href: '/student-register',
-        label: 'Cadastro Estudante',
-        icon: Users,
-        description: 'Novo cadastro'
-      }
-    ]
-  }
+  },
+  access: {
+    label: 'Acesso',
+    icon: UserCheck,
+    align: 'right',
+    items: [
+      { href: '/student-login-simple', label: 'Entrar como estudante', description: 'Portal do estudante', icon: GraduationCap },
+      { href: '/coordinator-login', label: 'Entrar como coordenação', description: 'Acesso administrativo', icon: Settings },
+      { href: '/student-register', label: 'Cadastro de estudante', description: 'Criar conta no portal', icon: UserPlus },
+    ],
+  },
+}
 
-  const isActiveRoute = (href: string) => {
-    return pathname === href || pathname.startsWith(href + '/')
+const THEMES = [
+  { id: 'light', label: 'Claro', icon: Sun },
+  { id: 'dark', label: 'Escuro', icon: Moon },
+  { id: 'system', label: 'Sistema', icon: Laptop },
+] as const
+
+/** Alterna claro/escuro com um clique; o menu ao lado permite seguir o sistema. */
+function ThemeToggle({ compact = false }: { compact?: boolean }) {
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const isDark = mounted && resolvedTheme === 'dark'
+
+  if (compact) {
+    return (
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="radiogroup" aria-label="Tema">
+        {THEMES.map((t) => {
+          const on = mounted && theme === t.id
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setTheme(t.id)}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
+                on ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
+    )
   }
 
   return (
-    <nav
-      className={`w-full nav-transition ${
-        isScrolled
-          ? 'fixed top-0 bg-white/95 dark:bg-gray-900/95 nav-backdrop shadow-lg border-b border-gray-200 dark:border-gray-700'
-          : 'bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700'
-      }`}
-      style={{ zIndex: 99999 }}
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-label={isDark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
+      title={isDark ? 'Tema claro' : 'Tema escuro'}
+      className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className={`flex items-center h-16 ${showBrand ? 'justify-between' : 'justify-center'}`}>
-          {/* Logo */}
+      {/* antes de montar, mostra um ícone neutro para não divergir do HTML do servidor */}
+      {!mounted ? <Sun className="h-[18px] w-[18px] opacity-0" /> : isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+    </button>
+  )
+}
+
+const MainNavigation = ({ showBrand = true }: MainNavigationProps) => {
+  const [open, setOpen] = useState<MenuKey | null>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const pathname = usePathname() || '/'
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // fecha ao clicar fora ou com Esc
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (!navRef.current?.contains(e.target as Node)) setOpen(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(null); setMobileOpen(false) }
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [])
+
+  // troca de página fecha tudo
+  useEffect(() => { setOpen(null); setMobileOpen(false) }, [pathname])
+
+  // menu do celular aberto: trava a rolagem do fundo
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [mobileOpen])
+
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
+
+  const linkBase = 'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600'
+  const linkIdle = 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+  const linkOn = 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Navegação principal"
+      className={`sticky top-0 z-[100] w-full border-b transition-[background-color,box-shadow] duration-200 ${
+        scrolled
+          ? 'border-slate-200 bg-white/95 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95'
+          : 'border-slate-200/70 bg-white/85 backdrop-blur-md dark:border-slate-800/70 dark:bg-slate-950/85'
+      }`}
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={`flex h-16 items-center gap-4 ${showBrand ? 'justify-between' : 'justify-center'}`}>
           {showBrand && (
-            <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+            <Link href="/" className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600">
+              <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
                 <img src="/brand/estacio-mark.svg" alt="" width={26} height={26} />
               </span>
-              <span className="text-base font-bold text-gray-900 dark:text-white sm:hidden">NAF Estácio</span>
-              <div className="hidden sm:block">
-                <h1 className="text-xl font-bold text-gray-900 dark:text-white">NAF Estácio Florianópolis</h1>
-                <p className="text-xs text-gray-600 dark:text-gray-400">Núcleo de Apoio Fiscal</p>
-              </div>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">NAF Estácio<span className="hidden sm:inline"> Florianópolis</span></span>
+                <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">Núcleo de Apoio Contábil e Fiscal</span>
+              </span>
             </Link>
           )}
 
-          {/* Desktop Navigation */}
-          <div className={`hidden lg:flex items-center space-x-1 ${!showBrand ? 'flex-1 justify-center' : ''}`}>
-            {/* Home */}
-            <Link href="/">
-              <Button
-                variant={isActiveRoute('/') && pathname === '/' ? "default" : "ghost"}
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <Home className="h-4 w-4" />
-                Início
-              </Button>
+          {/* desktop */}
+          <div className="hidden items-center gap-1 lg:flex">
+            <Link href="/" className={`${linkBase} ${isActive('/') ? linkOn : linkIdle}`} aria-current={isActive('/') ? 'page' : undefined}>
+              <Home className="h-4 w-4" />
+              Início
             </Link>
-
-            {/* Portais Dropdown */}
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-1 dropdown-trigger"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleDropdown('portals')
-                }}
-              >
-                <Users className="h-4 w-4" />
-                Portais
-                <ChevronDown className={`h-3 w-3 transition-transform ${dropdowns.portals ? 'rotate-180' : ''}`} />
-              </Button>
-
-              {dropdowns.portals && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-3 nav-dropdown" style={{ zIndex: 9999 }}>
-                  {navigationRoutes.portals.map((route) => {
-                    const IconComponent = route.icon
-                    return (
-                      <Link
-                        key={route.href}
-                        href={route.href}
-                        className={`flex items-center gap-3 px-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${
-                          isActiveRoute(route.href) ? 'bg-blue-50 dark:bg-blue-900/30 border-r-2 border-blue-500' : ''
-                        }`}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          closeAllDropdowns()
-                        }}
-                      >
-                        <IconComponent className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-gray-900 dark:text-white">{route.label}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{route.description}</p>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {route.badge}
-                        </Badge>
-                      </Link>
-                    )
-                  })}
+            {(Object.keys(MENUS) as MenuKey[]).map((key) => {
+              const menu = MENUS[key]
+              const expanded = open === key
+              const anyActive = menu.items.some((i) => isActive(i.href))
+              return (
+                <div key={key} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-haspopup="true"
+                    aria-controls={`nav-menu-${key}`}
+                    onClick={() => setOpen(expanded ? null : key)}
+                    className={`${linkBase} ${expanded || anyActive ? linkOn : linkIdle}`}
+                  >
+                    <menu.icon className="h-4 w-4" />
+                    {menu.label}
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                  </button>
+                  {expanded && (
+                    <div
+                      id={`nav-menu-${key}`}
+                      className={`absolute top-[calc(100%+8px)] ${menu.align === 'right' ? 'right-0' : 'left-0'} w-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40`}
+                    >
+                      {menu.items.map((item) => {
+                        const on = isActive(item.href)
+                        return (
+                          <Link
+                            key={item.href + item.label}
+                            href={item.href}
+                            onClick={() => setOpen(null)}
+                            aria-current={on ? 'page' : undefined}
+                            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                              on ? 'bg-cyan-50 dark:bg-cyan-950/50' : 'hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <span className={`grid h-9 w-9 flex-none place-items-center rounded-lg ${on ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+                              <item.icon className="h-[18px] w-[18px]" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-semibold text-slate-900 dark:text-white">{item.label}</span>
+                              <span className="block text-xs text-slate-500 dark:text-slate-400">{item.description}</span>
+                            </span>
+                            {item.badge && (
+                              <span className="flex-none rounded-full border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                                {item.badge}
+                              </span>
+                            )}
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            {/* Serviços Dropdown */}
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-1 dropdown-trigger"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleDropdown('services')
-                }}
-              >
-                <FileText className="h-4 w-4" />
-                Serviços
-                <ChevronDown className={`h-3 w-3 transition-transform ${dropdowns.services ? 'rotate-180' : ''}`} />
-              </Button>
-
-              {dropdowns.services && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-3 nav-dropdown" style={{ zIndex: 9999 }}>
-                  {navigationRoutes.services.map((route) => {
-                    const IconComponent = route.icon
-                    return (
-                      <Link
-                        key={route.href}
-                        href={route.href}
-                        className={`flex items-center gap-3 px-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${
-                          isActiveRoute(route.href) ? 'bg-blue-50 dark:bg-blue-900/30 border-r-2 border-blue-500' : ''
-                        }`}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          closeAllDropdowns()
-                        }}
-                      >
-                        <IconComponent className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-gray-900 dark:text-white">{route.label}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{route.description}</p>
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Login/Auth Dropdown */}
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-1 dropdown-trigger"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleDropdown('management')
-                }}
-              >
-                <UserCheck className="h-4 w-4" />
-                Acesso
-                <ChevronDown className={`h-3 w-3 transition-transform ${dropdowns.management ? 'rotate-180' : ''}`} />
-              </Button>
-
-              {dropdowns.management && (
-                <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-3 nav-dropdown" style={{ zIndex: 9999 }}>
-                  {navigationRoutes.auth.map((route) => {
-                    const IconComponent = route.icon
-                    return (
-                      <Link
-                        key={route.href}
-                        href={route.href}
-                        className={`flex items-center gap-3 px-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${
-                          isActiveRoute(route.href) ? 'bg-blue-50 dark:bg-blue-900/30 border-r-2 border-blue-500' : ''
-                        }`}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          closeAllDropdowns()
-                        }}
-                      >
-                        <IconComponent className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-gray-900 dark:text-white">{route.label}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{route.description}</p>
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+              )
+            })}
           </div>
 
-          {/* Right Side Actions */}
-          <div className="flex items-center space-x-3">
-            {/* Notification Center */}
-
-            {/* Quick Access Button */}
-            <Link href="/naf-scheduling">
-              <Button size="sm" className="hidden sm:flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Agendar
-              </Button>
-            </Link>
-
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lg:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          <div className="flex flex-none items-center gap-1.5">
+            <ThemeToggle />
+            <Link
+              href="/naf-scheduling"
+              className="hidden h-9 items-center gap-2 rounded-lg bg-cyan-700 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-cyan-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 focus-visible:ring-offset-2 sm:inline-flex"
             >
-              {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
+              <Calendar className="h-4 w-4" />
+              Agendar
+            </Link>
+            <button
+              type="button"
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-expanded={mobileOpen}
+              aria-controls="nav-mobile"
+              aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden border-t border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md mobile-menu-enter">
-            <div className="px-2 pt-2 pb-3 space-y-1">
-              {/* Home */}
-              <Link href="/" onClick={() => {setIsMobileMenuOpen(false); closeAllDropdowns()}}>
-                <div className={`flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium ${
-                  isActiveRoute('/') && pathname === '/'
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                }`}>
-                  <Home className="h-5 w-5" />
-                  Início
-                </div>
-              </Link>
-
-              {/* Portais */}
-              <div className="space-y-1">
-                <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Portais
-                </div>
-                {navigationRoutes.portals.map((route) => {
-                  const IconComponent = route.icon
-                  return (
-                    <Link key={route.href} href={route.href} onClick={() => {setIsMobileMenuOpen(false); closeAllDropdowns()}}>
-                      <div className={`flex items-center gap-3 px-3 py-3 rounded-md text-sm ${
-                        isActiveRoute(route.href)
-                          ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                      }`}>
-                        <IconComponent className="h-5 w-5" />
-                        {route.label}
-                        {route.badge && (
-                          <Badge variant="outline" className="ml-auto text-xs">
-                            {route.badge}
-                          </Badge>
-                        )}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-
-              {/* Serviços */}
-              <div className="space-y-1">
-                <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Serviços
-                </div>
-                {navigationRoutes.services.map((route) => {
-                  const IconComponent = route.icon
-                  return (
-                    <Link key={route.href} href={route.href} onClick={() => {setIsMobileMenuOpen(false); closeAllDropdowns()}}>
-                      <div className={`flex items-center gap-3 px-3 py-3 rounded-md text-sm ${
-                        isActiveRoute(route.href)
-                          ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                      }`}>
-                        <IconComponent className="h-5 w-5" />
-                        {route.label}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-
-              {/* Acesso */}
-              <div className="space-y-1">
-                <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Acesso
-                </div>
-                {navigationRoutes.auth.map((route) => {
-                  const IconComponent = route.icon
-                  return (
-                    <Link key={route.href} href={route.href} onClick={() => {setIsMobileMenuOpen(false); closeAllDropdowns()}}>
-                      <div className={`flex items-center gap-3 px-3 py-3 rounded-md text-sm ${
-                        isActiveRoute(route.href)
-                          ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                      }`}>
-                        <IconComponent className="h-5 w-5" />
-                        {route.label}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* celular */}
+      {mobileOpen && (
+        <div id="nav-mobile" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 pb-6 pt-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
+          <Link
+            href="/naf-scheduling"
+            className="mb-3 flex h-11 items-center justify-center gap-2 rounded-xl bg-cyan-700 text-sm font-semibold text-white hover:bg-cyan-800"
+          >
+            <Calendar className="h-4 w-4" />
+            Agendar atendimento
+          </Link>
+          <Link href="/" className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${isActive('/') ? linkOn : linkIdle}`}>
+            <Home className="h-5 w-5" />
+            Início
+          </Link>
+          {(Object.keys(MENUS) as MenuKey[]).map((key) => (
+            <div key={key} className="mt-3">
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{MENUS[key].label}</p>
+              {MENUS[key].items.map((item) => (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${isActive(item.href) ? linkOn : linkIdle}`}
+                >
+                  <item.icon className="h-5 w-5 flex-none" />
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  {item.badge && <span className="rounded-full border border-slate-200 px-2 py-0.5 text-[11px] dark:border-slate-700">{item.badge}</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
+          <div className="mt-4">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aparência</p>
+            <ThemeToggle compact />
+          </div>
+        </div>
+      )}
     </nav>
   )
 }

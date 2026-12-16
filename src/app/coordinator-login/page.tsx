@@ -48,7 +48,7 @@ export default function CoordinatorLogin() {
       if (response.ok) {
         // A sessão fica no cookie HttpOnly definido pelo servidor; nada sensível no localStorage
         localStorage.removeItem('coordinator_token')
-        router.replace(safeNext())
+        window.location.replace(safeNext())
       } else {
         setError(data.message || 'Erro ao fazer login')
       }
@@ -65,7 +65,7 @@ export default function CoordinatorLogin() {
     localStorage.removeItem('coordinator_token')
     localStorage.removeItem('coordinator_user')
     fetch('/api/coordinator/auth/me', { cache: 'no-store' })
-      .then((r) => { if (r.ok) router.replace(safeNext()) })
+      .then((r) => { if (r.ok) window.location.replace(safeNext()) })
       .catch(() => {})
   }, [router])
 
